@@ -21,6 +21,10 @@ Deadeye is a browser-based Hold’em trainer with a Blood solver compiled to Web
 | **Review** | Check results by seat and street. See how a hand ended after you folded. Replay a decision from a completed hand on the same deck. Opponents can take a different line. |
 | **Drills and River lab** | Study individual spots from a finite library. There is no round limit. |
 
+In a full hand, open **Hint** to see how the bet or raise is sized. **Raise to** is your total for this street. If you posted 1 BB and raise to 10 BB, you add 9 BB. The trainer compares the available actions at preset sizes. **Last play** reopens the previous decision with the original pot, stack and sizing explanation.
+
+After feedback, the trainer moves to the next decision or hand. Mistakes and showdowns stay up longer. Tap the countdown or press **P** to pause or resume. Choose **Fast**, **Normal** (default), **Slow** or **Off** under **Settings → Auto-advance**. Reading an explanation or hiding the tab suspends the timer.
+
 Choose an action or press 1–3. Space continues play, H toggles hints, B bookmarks and M toggles sound. Review records up to 100 finished hands plus 100 bookmarks. Progress belongs to the current browser.
 
 ## The solver

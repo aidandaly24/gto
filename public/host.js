@@ -1,4 +1,5 @@
 import { setup, transaction, decorate, busy } from "./play.js"
+import { createClock } from "./pace.js"
 const root = document.getElementById("root")
 const key = "deadeye.run.1"
 const encoder = new TextEncoder(),
@@ -22,8 +23,51 @@ const base = engine.blood_alloc(1048576, 16)
 const output = base + 65536
 
 const resumed = setup(engine, mod.module)
-async function show(cmd) {
+let held = false,
+  ring
+const clock = createClock(() => {
+  if (!held && !document.hidden && !previous.pop && root.querySelector(".answered .pace-clock")) {
+    show("next", true)
+  }
+})
+function stopClock() {
+  clock.cancel()
+  ring?.cancel()
+  ring = undefined
+}
+function syncClock() {
+  stopClock()
+  const after = root.querySelector(".game.answered .after[data-delay]")
+  if (!after) {
+    held = false
+    return
+  }
+  const control = after.querySelector(".pace-clock")
+  const label = held ? "Resume auto-advance" : "Pause auto-advance"
+  control.classList.toggle("paused", held)
+  control.setAttribute("aria-label", label)
+  control.title = label + " (P)"
+  if (held || document.hidden || previous.pop || busy()) return
+  const duration = Number(after.dataset.delay)
+  clock.start(duration)
+  if (!previous.reduced && !matchMedia("(prefers-reduced-motion: reduce)").matches) {
+    ring = control
+      .querySelector(".remaining")
+      .animate([{ strokeDashoffset: 0 }, { strokeDashoffset: 100 }], { duration, fill: "forwards" })
+  }
+}
+document.addEventListener("visibilitychange", syncClock)
+window.addEventListener("pagehide", stopClock)
+window.addEventListener("pageshow", syncClock)
+async function show(cmd, automatic = false) {
   if (busy()) return
+  if (cmd === "hold") {
+    held = !held
+    syncClock()
+    return
+  }
+  stopClock()
+  if (cmd.startsWith("pace-")) held = false
   let initial = previous
   if (!initial)
     try {
@@ -110,7 +154,7 @@ async function show(cmd) {
       : cmd.startsWith("pick-") || cmd.startsWith("grade-")
         ? "next"
         : focus
-    if (seek && !pageChange)
+    if (seek && !pageChange && !automatic)
       [...root.querySelectorAll("button")]
         .find((el) => el.dataset.do === seek)
         ?.focus({ preventScroll: true })
@@ -119,6 +163,7 @@ async function show(cmd) {
   else window.scrollTo(0, scroll)
   previous = state
   if (live ? !keepCards : !old) mountCards()
+  syncClock()
 }
 function mountCards() {
   const el = root.querySelector(".pocket")
@@ -141,9 +186,16 @@ document.addEventListener("keydown", (e) => {
     return
   }
   if (previous?.pop) return
-  let cmd = { 1: "pick-1", 2: "pick-2", 3: "pick-3", " ": "next", h: "hint", b: "save", m: "sound" }[
-    e.key
-  ]
+  let cmd = {
+    1: "pick-1",
+    2: "pick-2",
+    3: "pick-3",
+    " ": "next",
+    h: "hint",
+    b: "save",
+    m: "sound",
+    p: "hold",
+  }[e.key]
   if (e.key === " " && document.activeElement?.matches("button:focus-visible")) return
   if (cmd && root.querySelector('[data-do="' + cmd + '"]')) {
     e.preventDefault()

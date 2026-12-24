@@ -12,6 +12,8 @@ import {
   viewSix,
 } from "./six.js"
 import { gradeSix, sixHint, sixPrompt } from "./six-coach.js"
+import { sizingGuide } from "./sizing.js"
+import { clockButton, delayFor, paceMenu } from "./pace.js"
 import {
   actions,
   act,
@@ -179,6 +181,37 @@ function record(s, grade) {
 function handAt(no) {
   return no === current()?.no ? current() : store.history.find((h) => h.no === no)
 }
+// Recreate the bets and stack as they stood before the chosen action.
+function atDecision(original, stop) {
+  let t = {
+    ...original,
+    no: original.no,
+    saved: false,
+    board: [],
+    log: [],
+    base: 0.5,
+    put: [1, 0],
+    actor: 1,
+    street: 0,
+    stack: 100,
+    raises: 0,
+    checked: false,
+    closed: false,
+    ended: false,
+    showdown: false,
+    winner: undefined,
+    replay: true,
+  }
+  if (original.six) {
+    t = { ...startSix(original.no, original.hero, original.holes, original.runout), replay: true }
+  }
+  for (const entry of original.log) {
+    if (t.closed) t = t.six ? advanceSix(t) : reveal(t)
+    if (entry === stop) break
+    t = t.six ? actSix(t, entry, entry.advice) : act(t, entry, entry.advice)
+  }
+  return t
+}
 export function busy() {
   return working
 }
@@ -226,6 +259,12 @@ export async function handle(cmd, r, first) {
   } else if (op === "focus") {
     store.unbiased = !store.unbiased
     send = "idle"
+  } else if (op === "pace" && r.pop === "settings") {
+    store.pace = num
+    send = "idle"
+  } else if (op === "next" && r.mode === 5 && !r.review.length) {
+    // Finishing the mistake queue should return to the selected table.
+    send = "full-" + (store.mode - 7)
   } else if (op === "resume") {
     send = "full-" + (store.mode - 7)
   } else if (op === "archive") {
@@ -246,34 +285,10 @@ export async function handle(cmd, r, first) {
   } else if (op === "replay") {
     const original = handAt(+num)
     const stop = coached(original)[+sub]
-    let t = {
-      ...original,
-      no: store.no + 1,
-      saved: false,
-      board: [],
-      log: [],
-      base: 0.5,
-      put: [1, 0],
-      actor: 1,
-      street: 0,
-      stack: 100,
-      raises: 0,
-      checked: false,
-      closed: false,
-      ended: false,
-      showdown: false,
-      winner: undefined,
-      replay: true,
-    }
-    if (original.six) {
-      t = { ...startSix(store.no + 1, original.hero, original.holes, original.runout), replay: true }
-      if (store.mode < 11) store.mode = 11
-    } else if (store.mode >= 11) store.mode = 7
-    for (const entry of original.log) {
-      if (t.closed) t = t.six ? advanceSix(t) : reveal(t)
-      if (entry === stop) break
-      t = t.six ? actSix(t, entry, entry.advice) : act(t, entry, entry.advice)
-    }
+    const t = atDecision(original, stop)
+    t.no = store.no + 1
+    if (original.six && store.mode < 11) store.mode = 11
+    if (!original.six && store.mode >= 11) store.mode = 7
     store.s = t
     store.no = t.no
     store.after = false
@@ -416,11 +431,23 @@ function button(m, i) {
     "action " + style,
   )
 }
+function sizeNote(s, moves) {
+  const { title, rule, why } = sizingGuide(s, moves)
+  return `<div class="size-note"><strong>${esc(title)}</strong>${esc(rule)} ${esc(why)}</div>`
+}
 function controls(s, r) {
   if (!store.after) {
+    const moves = nextMoves(s)
+    const clue = r.hint
+      ? `<div class="clue table-tip">
+           <button data-do="hint" aria-label="Close hint">×</button>
+           ${esc(s.six ? sixHint(s) : hint(s))}
+           ${sizeNote(s, moves)}
+         </div>`
+      : ""
     return (
       "<div class='decision'>" +
-      (r.hint ? "<div class='clue'>" + (s.six ? sixHint(s) : hint(s)) + "</div>" : "") +
+      clue +
       "<div class='prompt'><span>" +
       streets[s.street] +
       "</span><strong>" +
@@ -428,7 +455,7 @@ function controls(s, r) {
       "</strong></div><div class='buttons'>" +
       link("hint", symbols.hint + "Hint", "minor" + (r.hint ? " active" : "")) +
       "<div class='options'>" +
-      nextMoves(s).map(button).join("") +
+      moves.map(button).join("") +
       "</div>" +
       link("skip", symbols.skip + "Skip", "minor") +
       "</div></div>"
@@ -575,6 +602,21 @@ function drawTable(main, original, r) {
       "answered",
       last.kind === "Fold" ? "muck" : last.kind === "Check" ? "tap" : "paid",
     )
+  } else {
+    // Keep the previous explanation one tap away even after a fresh deal.
+    const source = coached(s).length ? s : store.history.find((h) => h.ended && coached(h).length)
+    if (source) {
+      const events = coached(source)
+      const { advice } = events.at(-1)
+      const title = advice.ok ? "Good play" : "Review"
+      const shortcut = link(
+        "inspectlive-" + source.no + "-" + (events.length - 1),
+        "<span>" + (advice.ok ? "✓" : "!") + "</span>Last play " + symbols.right,
+        "last-play " + (advice.ok ? "good" : "bad"),
+      )
+      find(".hud").insertAdjacentHTML("beforeend", shortcut)
+      find(".last-play").setAttribute("aria-label", "Last play · " + title + " · Hand " + source.no)
+    }
   }
   find("section").innerHTML = controls(original, r)
   main.dataset.hand = s.no
@@ -679,6 +721,7 @@ function details(s, i) {
           " of the top estimate."
   return (
     intro +
+    sizeNote(atDecision(s, event), a.moves) +
     chart +
     "<p>" +
     esc(a.more) +
@@ -931,6 +974,7 @@ export function decorate(doc, r) {
   if (find("#sixselect")) find("#sixselect").innerHTML = sixMenu()
   if (r.pop === "settings") {
     const focus = !store.unbiased
+    find(".modal h2").insertAdjacentHTML("afterend", paceMenu(store.pace))
     find(".modal h3").insertAdjacentHTML(
       "beforebegin",
       "<button class='line' role='switch' aria-checked='" +
@@ -941,6 +985,17 @@ export function decorate(doc, r) {
     )
   }
   if (find(".livegame")) drawTable(find(".livegame"), s, r)
+  const feedback = find(".game.answered .after")
+  if (feedback) {
+    const showdown = r.mode >= 7 && s.showdown && !s.foldView
+    const delay = delayFor(store.pace, !!find(".answer .verdict.bad"), showdown)
+    if (delay) {
+      const next = feedback.querySelector("[data-do=next]")
+      next.insertAdjacentHTML("beforebegin", "<div class='proceed'>" + clockButton() + "</div>")
+      feedback.querySelector(".proceed").append(next)
+      feedback.dataset.delay = delay
+    }
+  }
   if (find("#detail")) find("#detail").innerHTML = details(handAt(selected) || s, store.spot)
   if (find("#handtrace")) find("#handtrace").innerHTML = trace(handAt(selected) || s)
   if (find("#fullhistory")) find("#fullhistory").innerHTML = lastHands()

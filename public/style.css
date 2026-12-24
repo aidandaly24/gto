@@ -518,3 +518,55 @@ kbd{display:none}
  .seatstats .breakdown{flex-wrap:wrap}
  .seatstats .breakdown span{flex:1 1 27%}
 }
+
+/* Training pace and the previous decision */
+.pace-menu{margin:0 0 16px}
+.pace-menu strong{font:600 19px Cond}
+.pace-menu .sixchoices{margin:8px 0}
+.pace-menu p{color:var(--dim);font-size:15px;line-height:1.35}
+.proceed{display:flex;align-items:center;gap:8px}
+.pace-clock{width:44px;height:44px;color:var(--gold);flex:none;border-radius:50%}
+.pace-clock svg{width:38px;height:38px;filter:drop-shadow(0 2px 3px #080616)}
+.pace-clock:hover{color:var(--milk)}
+.pace-clock .continue,.pace-clock.paused .hold,.pace-clock.paused .remaining{display:none}
+.pace-clock.paused .continue{display:block}
+.pace-clock.paused{background:#ffcb7312}
+.game .hud .last-play{position:absolute;top:100%;left:0;gap:7px;padding:0;font:600 16px Cond;letter-spacing:.1px;min-height:36px;color:var(--milk)}
+.last-play span{font:700 14px/1 Barlow;display:grid;place-items:center;border:1.5px solid currentColor;width:18px;height:18px;border-radius:50%}
+.last-play.good span{color:#84dfb7}
+.last-play.bad span{color:#ff9381}
+.last-play .icon{width:15px;height:15px;color:var(--gold)}
+.game .hud .last-play:hover{color:var(--gold)}
+@media(max-width:779px){
+ .game .hud .last-play{left:2px;font-size:14px;gap:5px;min-height:34px}
+ .last-play span{width:15px;height:15px;font-size:12px}
+ .answer .after:has(.proceed){gap:4px}
+ .proceed{gap:3px}
+ .pace-clock svg{width:34px;height:34px}
+ .answer .after .proceed .goldbtn{padding-inline:20px}
+}
+@media(max-width:395px){
+ .answer .after:has(.proceed) .link .icon{display:none}
+ .answer .after .proceed .goldbtn{padding-inline:16px;font-size:15px}
+}
+@media(max-width:335px),(orientation:landscape) and (max-height:540px){
+ .answer .after .proceed .goldbtn .icon{display:none}
+}
+@media(orientation:landscape) and (max-height:540px){
+ .game .hud .last-play{top:0;left:48%;translate:-50% 0;font-size:13px}
+ .last-play .icon{display:none}
+}
+
+/* Keep sizing help clear of the cards and the action buttons. */
+.table-tip{position:fixed;inset:calc(var(--head) + 10px) auto auto 50%;translate:-50% 0;width:min(450px,94vw);max-width:none;max-height:48svh;overflow:auto;padding:17px 20px;background:#161521fa;box-shadow:inset 0 0 0 4px #171525, inset 0 0 0 5px #edc08420,0 9px 28px #050413aa}
+.table-tip button{float:right;width:40px;height:40px;margin:-10px -10px 0 4px;color:var(--dim);font:500 24px Barlow}
+.size-note{border-top:1px solid var(--line);padding-top:11px;margin:12px 0 18px;color:#e4dcd5}
+.size-note strong{display:block;font:700 18px Bitter;color:var(--gold);margin:0 0 6px}
+.table-tip .size-note{margin-bottom:0}
+@media(max-width:779px){
+ .table-tip{font-size:15px;line-height:1.32;padding:15px 16px}
+ .size-note strong{font-size:16px}
+}
+@media(orientation:landscape) and (max-height:540px){
+ .table-tip{width:59vw;left:32%;max-height:calc(100svh - var(--head) - 20px)}
+}
