@@ -2,3 +2,4 @@
 .b2-*
 .DS_Store
 .vercel/
+node_modules/

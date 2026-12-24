@@ -1,0 +1,173 @@
+namespace deadeye
+
+// The browser owns the DOM and persistent storage. The entire state transition
+// and view are pure functions of the previous snapshot and one event.
+@derive(std.Json)
+pub struct Run {
+    page: u64 = 0
+    mode: u64 = 0
+    id: u64 = 0
+    done: u64 = 0
+    right: u64 = 0
+    streak: u64 = 0
+    best: u64 = 0
+    seq: u64 = 0
+    marks: Vec<u64> = []
+    log: Vec<u64> = []
+    saved: Vec<u64> = []
+    review: Vec<u64> = []
+    picked: u64 = 0
+    pop: str = ""
+    hint: bool = false
+    quiet: bool = false
+    reduced: bool = false
+    colors: bool = false
+    seat: u64 = 3
+    hand: u64 = 1
+    study: u64 = 0
+    read: Vec<u64> = []
+    book: bool = false
+    size: u64 = 2
+    board: u64 = 0
+    filter: u64 = 0
+}
+
+pub fn dec(x: u64) -> str {
+    if x < 10 { "0$x" } else { "$x" }
+}
+pub fn num(x: str) -> u64 { std.num.parse_u64(x) ?? 0 }
+pub fn yes(p: bool, s: str) -> str { if p { s.clone() } else { "" } }
+pub fn active(p: bool) -> str { yes(p, " active") }
+pub fn pct(a: u64,b: u64) -> str {
+    if b == 0 { "—" } else { "${(100*a+b/2)/b}%" }
+}
+pub fn remove_id(xs: Vec<u64>, id: u64) -> Vec<u64> {
+    let out: Vec<u64> = []
+    for x in xs { if x != id { out.push(x) } }
+    out
+}
+pub fn start(mut r: Run, mode: u64, id: u64) {
+    r.mode = mode
+    r.id = id
+    r.page = 0
+    r.pop = ""
+    r.hint = false
+    r.picked = 0
+    r.marks.clear()
+}
+pub fn next(mut r: Run) {
+    if r.marks.len() >= 10 { r.marks.clear() }
+    r.picked = 0
+    r.pop = ""
+    r.hint = false
+    r.seq += 1
+    if r.mode == 5 && r.review.len() == 0 { r.mode = 0 }
+    let id = choose(r,r.seq)
+    r.id = if id == r.id && r.mode != 5 { r.seq += 1; choose(r,r.seq) } else { id }
+}
+
+pub fn event(mut r: Run, cmd: str) -> str {
+    let parts = cmd.split("-")
+    let n = if parts.len()>1 { num(parts[1])%10000 } else { 0 }
+    let sound = ""
+    match parts[0] {
+        "page" => { r.page = n%5; r.pop = ""; r.book = false }
+        "close" => { r.pop = ""; r.hint = false }
+        "sound" => { r.quiet = !r.quiet; sound = "chips" }
+        "motion" => { r.reduced = !r.reduced }
+        "colors" => { r.colors = !r.colors }
+        "settings" => { r.pop = "settings" }
+        "seats" => { r.pop = "seats" }
+        "modes" => { r.pop = "modes" }
+        "hint" => { r.hint = !r.hint }
+        "save" => {
+            if r.saved.contains(r.id) { r.saved = remove_id(r.saved,r.id) }
+            else { r.saved.push(r.id) }
+        }
+        "mode" => {
+            if n == 6 || n < 5 || (n == 5 && r.review.len()>0) {
+                r.seq += 1
+                r.mode = n
+                let id = choose(r,r.seq)
+                start(mut r,n,id)
+                sound = "deal"
+            }
+        }
+        "pick" => {
+            let h = spot(r.id)
+            if r.page == 0 && r.picked == 0 && n>0 && n<=h.choices.len() && r.pop == "" {
+                r.picked = n
+                r.hint = false
+                r.done += 1
+                let correct = h.both || h.key == n
+                r.marks.push(if correct { 1 } else { 0 })
+                if correct {
+                    r.right += 1
+                    r.streak += 1
+                    r.best = std.num.max(r.streak,r.best)
+                    r.review = remove_id(r.review,r.id)
+                } else {
+                    r.streak = 0
+                    r.review = remove_id(r.review,r.id)
+                    r.review.push(r.id)
+                }
+                r.log.push(r.id*10+n+if correct && solver_id(r.id) { 4 } else { 0 })
+                if r.log.len()>200 { r.log = r.log.slice(1,r.log.len()) }
+                sound = if h.choices[n-1] == "Fold" { "deal" } else { "chips" }
+            }
+        }
+        "next" => {
+            if r.page == 0 && r.pop == "" {
+                if r.picked>0 && r.marks.len()>=10 { r.pop = "recap" }
+                else { next(mut r); sound = "deal" }
+            }
+        }
+        "again" => { next(mut r); sound = "deal" }
+        "seat" => { r.seat = n%4 }
+        "hand" => { r.hand = n%169 }
+        "try" => { let id = 100+r.seat*169+r.hand; start(mut r,1,id); sound = "deal" }
+        "size" => { r.size = n%6 }
+        "board" => { r.board = n%3 }
+        "lesson" => { r.study = n%10; r.book = true; r.page = 3; r.pop = "" }
+        "solution" => {
+            if solver_id(r.id) { r.board = (r.id-1000)/66; r.size = (r.id-1000)/11%6 }
+            r.page = 2
+            r.pop = ""
+        }
+        "lineup" => { if solver_id(r.id) { r.pop = "lineup" } }
+        "read" => {
+            if !r.read.contains(r.study) { r.read.push(r.study) }
+            if r.study<9 { r.study += 1 } else { r.book = false }
+        }
+        "practice" => {
+            if valid(n) { start(mut r,0,n); sound = "deal" }
+        }
+        "filter" => { r.filter = n%3 }
+        "inspect" => {
+            if n<r.log.len() { r.pop = "record-$n" }
+        }
+        _ => {}
+    }
+    if r.quiet { "" } else { sound }
+}
+
+pub fn valid(id: u64) -> bool {
+    solver_id(id) || id<guided_count() || (id>=100 && id<776) || (id>=800 && id<830)
+}
+pub fn restore(s: str) -> Run {
+    let a: Run = std.json.decode(s) ?? Run {}
+    if !valid(a.id) || a.page>4 || a.hand>168 || a.seat>3 || a.study>9 || a.mode>6 || a.size>5 || a.board>2 || a.picked>3 || a.marks.len()>10 { return Run {} }
+    a
+}
+
+@export("render")
+pub fn render(input: [u8], mut out: [u8]) -> u32 {
+    let s = std.text.from_utf8_slice(input) ?? ""
+    let seg = s.split("\n")
+    let r = restore(seg[0])
+    let sound = event(mut r,if seg.len()>1 { seg[1].clone() } else { "init" })
+    let result = "${std.json.encode(r)}\n$sound\n${view_app(r)}"
+    if result.len()>out.len() { return 0 }
+    for i in 0..result.len() { out[i] = result.byte(i) }
+    result.len().to_u32()
+}

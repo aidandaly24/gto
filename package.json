@@ -1,0 +1,1 @@
+{"name":"deadeye-poker","private":true,"type":"module","scripts":{"cards":"esbuild cards.mjs --bundle --minify --format=esm --outfile=public/cards.js","build":"./build.sh && npm run cards"},"devDependencies":{"three":"0.188.0","esbuild":"0.28.2"}}

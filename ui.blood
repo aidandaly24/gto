@@ -1,0 +1,137 @@
+namespace deadeye
+
+pub fn icon(name: str) -> str {
+    let path = match name {
+        "Train" => "M8 3h11v16H8z M5 6 1 8l5 14 8-2 M13.5 8l2.5 3-2.5 3-2.5-3z"
+        "Ranges" => "M3 3h18v18H3zM9 3v18M15 3v18M3 9h18M3 15h18"
+        "Solver" => "M4 5h9m4 0h3M4 12h3m4 0h9M4 19h9m4 0h3M17 5a2 2 0 1 0-4 0 2 2 0 0 0 4 0M11 12a2 2 0 1 0-4 0 2 2 0 0 0 4 0M17 19a2 2 0 1 0-4 0 2 2 0 0 0 4 0"
+        "Learn" => "M12 6Q8 3 2 4v15q6-1 10 2 4-3 10-2V4q-6-1-10 2v15"
+        "Review" => "M3 11a9 9 0 1 1 2 7M3 5v6h6M12 7v5l4 2"
+        "mute" => "M3 9h4l5-5v16l-5-5H3zM16 9l6 6m0-6-6 6"
+        "sound" => "M3 9h4l5-5v16l-5-5H3zM16 8q4 4 0 8M19 5q6 7 0 14"
+        "settings" => "M9 4l1-2h4l1 2 2 1 3 0 2 4-2 2v2l2 2-2 4-3 0-2 1-1 2h-4l-1-2-2-1H4l-2-4 2-2v-2L2 9l2-4h3zM16 12a4 4 0 1 1-8 0 4 4 0 0 1 8 0"
+        "fire" => "M13 2q0 6-4 9L7 7Q-1 20 12 22q13-3 6-14l-1 4Q17 6 13 2z"
+        "save" => "M5 3h14v18l-7-5-7 5z"
+        "close" => "M5 5l14 14M19 5 5 19"
+        "down" => "M5 9l7 7 7-7"
+        "left" => "M20 12H4m7-7-7 7 7 7"
+        "hint" => "M9 18h6M10 21h4M9 15C9 13 5 12 5 8a7 7 0 1 1 14 0c0 4-4 5-4 7M12 15v-5l-2-2m2 2 2-2"
+        "skip" => "M5 5l10 7-10 7zM19 5v14"
+        "check" => "M4 12l5 5L20 6"
+        "drill" => "M20 12a8 8 0 1 1-16 0 8 8 0 1 1 16 0M12 1v6m0 10v6M1 12h6m10 0h6M11 12h2"
+        _ => "M4 12h16m-7-7 7 7-7 7"
+    }
+    "<svg class='icon $name' aria-hidden='true' viewBox='0 0 24 24'><path d='$path'/></svg>"
+}
+pub fn emblem() -> str {
+    "<svg class='mark' viewBox='0 0 54 58' aria-hidden='true'><path fill='currentColor' d='M27 0C19 12 2 20 2 34c0 11 12 18 22 9-1 5-4 9-10 12h26c-6-3-9-7-10-12 10 9 22 2 22-9C52 20 35 12 27 0Z'/><path fill='#161727' d='M27 9l3 15 9-4-6 8 13 3-13 2 6 9-9-6-3 12-3-12-9 6 6-9-13-2 13-3-6-8 9 4Z'/><circle cx='27' cy='30' r='3' fill='currentColor'/></svg>"
+}
+pub fn tool(cmd:str,ic:str,label:str,extra:str) -> str {
+    "<button class='tool $extra' title='$label' aria-label='$label' data-do='$cmd'>${icon(ic)}</button>"
+}
+pub fn nav(r:Run) -> str {
+    let tabs = ["Train","Ranges","Solver","Learn","Review"]
+    let links = ""
+    for i in 0..tabs.len() {
+        let ornament = if i==r.page { "<svg class='flourish' viewBox='0 0 100 14' aria-hidden='true'><path d='M0 9Q23 8 41 5L36 8L45 7Q26 10 0 9M100 9Q77 8 59 5L64 8L55 7Q74 10 100 9M50 0l1.5 5 5.5 2-5.5 1.6L50 14l-1.5-5.4L43 7l5.5-2Z'/></svg>" } else { "" }
+        links.push("<button class='navitem${active(i==r.page)}' data-do='page-$i'>${icon(tabs[i])}${tabs[i]}$ornament</button>")
+    }
+    let sound = if r.quiet { "mute" } else { "sound" }
+    let info = if r.quiet { "Turn sound on" } else { "Mute sounds" }
+    "<header><button data-do='page-0' class='logo'>${emblem()}Deadeye</button><nav>$links</nav><aside><button class='streak' title='Current streak' data-do='page-4'>${icon("fire")}${r.streak}</button>${tool("sound",sound,info,"")}${tool("settings","settings","Settings","")}</aside></header>"
+}
+pub fn street(h:Spot) -> str {
+    match h.board.len() { 6 => "Flop", 8 => "Turn", 10 => "River", _ => "Preflop" }
+}
+pub fn modes() -> Vec<str> { ["Mixed practice","Opening hands","Facing a raise","Postflop play","River calls","Retry mistakes","Solver practice"] }
+pub fn cards(s:str) -> str {
+    let out = ""
+    for j in 0..s.len()/2 {
+        let i = j*2
+        let rank = if s[i..i+1]=="T" { "10" } else { s[i..i+1].clone() }
+        let suit = s[i+1..i+2].clone()
+        let mark = match suit { "s"=>"♠","h"=>"♥","d"=>"♦",_=>"♣" }
+        out.push("<b class='card $suit'><i>$rank</i><em>$mark</em></b>")
+    }
+    out
+}
+pub fn pile(color:str,count:u64) -> str {
+    let out = "<span class='stack $color'>"
+    for _ in 0..count { out.push("<i></i>") }
+    out.push("</span>")
+    out
+}
+pub fn opponents(h:Spot) -> str {
+    let out = ""
+    let post = h.board.len()>0
+    for i in 1..6 {
+        let seat = (h.pos+i)%6
+        let raised = h.villain==seat && h.wager!=""
+        let live = if post { seat==h.villain } else { seat>h.pos || raised }
+        let status = if !live { "Folded" } else if raised {
+            if post { if h.lesson==8 { "Bet" } else { "All in" } } else { "97.5 BB" }
+        } else if post { "Check" } else if seat==4 { "99.5 BB" } else if seat==5 { "99 BB" } else { "100 BB" }
+        let back = yes(live,"<span class='backs'><i></i><i></i></span>")
+        let role = if raised { "raiser" } else if live { "live" } else { "out" }
+        let badge = yes(seat==3,"<i class='dealer'>D</i>")
+        let bet = if raised { "${h.wager}" } else if post { "" } else if seat==4 { "0.5" } else if seat==5 { "1" } else { "" }
+        if bet!="" {
+            let coins = if raised { pile("red",3) } else if seat==4 { pile("white",1) } else { pile("blue",2) }
+            out.push("<div class='put p$i'>$coins<span>$bet BB</span></div>")
+        }
+        out.push("<button data-do='seats' aria-label='${position(seat)} · $status' class='op o$i $role'>$back<div class='portrait'></div><div class='plate'><b>${seat_name(seat)}</b><span>$status</span></div>$badge</button>")
+    }
+    out
+}
+pub fn table(r:Run,h:Spot) -> str {
+    let label = if h.pos==5 { if h.board.len()>0 { "You · BB" } else { "You · BB &nbsp; 99 BB" } }
+        else if h.board.len()>0 { "You · BTN" } else { "You · ${seat_name(h.pos)} &nbsp; 100 BB" }
+    let badge = yes(h.pos==3,"<i class='dealer'>D</i>")
+    let pot = "<div class='middle'><div class='pot'><div class='hoard'>${pile("red",3)}${pile("blue",5)}${pile("gold",2)}</div><strong>Pot &nbsp;${h.pot} BB</strong></div><div class='board'>${cards(h.board)}</div></div>"
+    let emboss = yes(h.board=="","<div class='brand'>✦ &nbsp; D E A D E Y E &nbsp; ✦</div>")
+    "<div class='stage'><div class='desk street${h.board.len()}'><div class='rail'></div><div class='slide' aria-hidden='true'>${pile("gold",3)}${pile("red",4)}</div>$emboss$pot${opponents(h)}<div class='hero'><div class='pocket' data-cards='${h.hole}' data-four='${r.colors}' aria-label='Your cards'>${cards(h.hole)}</div><button data-do='seats' class='you'>$label</button>$badge</div></div></div>"
+}
+pub fn feedback(h:Spot,pick:u64) -> str {
+    let ok = h.both || h.key==pick
+    let best = if h.both { "Both actions work" } else { h.choices[h.key-1].clone() }
+    let verdict = if ok { "Correct" } else { "You chose ${h.choices[pick-1]}" }
+    let style = if ok { "good" } else { "bad" }
+    "<div class='verdict $style'><b>$verdict</b><span>${h.kind}</span></div><h2>$best</h2><p>${h.why}</p>"
+}
+pub fn actions(r:Run,h:Spot) -> str {
+    if r.picked!=0 {
+        let next = if r.marks.len()>=10 { "See results" } else { "Next hand" }
+        let more = if solver_id(r.id) { "<button class='link' data-do='solution'>${icon("Solver")} See solution</button>" } else { "<button class='link' data-do='lesson-${h.lesson}'>${icon("Learn")} Related lesson</button>" }
+        return "<div class='answer'><div>${feedback(h,r.picked)}</div><div class='after'><button data-do='next' class='goldbtn'>$next ${icon("right")}</button>$more</div></div>"
+    }
+    let buttons = ""
+    for i in 0..h.choices.len() {
+        let label = h.choices[i]
+        let style = if label=="Fold" { "fold" } else if label=="Check" || label.starts_with("Call") { "call" } else { "raise" }
+        let split = label.split(" ")
+        let size = if split.len()>1 { "<span>${yes(split[0]=="Raise","to ")}${split[1]} BB</span>" } else { "" }
+        buttons.push("<button class='action $style' data-do='pick-${i+1}'><kbd aria-hidden='true'>${i+1}</kbd><b>${split[0]}</b>$size</button>")
+    }
+    let help = if solver_id(r.id) { "<button class='minor' data-do='lineup'>${icon("Ranges")}Ranges</button>" } else { "<button class='minor${active(r.hint)}' data-do='hint'>${icon("hint")}Hint</button>" }
+    let extra = if r.hint { "<div class='clue'>${h.tip}</div>" } else { "" }
+    let context = if h.board!="" && h.lesson==5 && h.board.len()==8 { "You bet the flop. The big blind calls and checks the turn." } else if r.id==15 { "The flop checked through. The big blind checks the river." } else {h.prompt.clone()}
+    "<div class='decision'>$extra<div class='prompt'><span>${street(h)}</span><strong>$context</strong></div><div class='buttons'>$help<div class='options'>$buttons</div><button class='minor' data-do='next'>${icon("skip")}Skip</button></div></div>"
+}
+pub fn train(r:Run) -> str {
+    let h = spot(r.id)
+    let dots = ""
+    for i in 0..10 {
+        let cls = if i<r.marks.len() { if r.marks[i]==1 { "hit" } else { "miss" } } else if i==r.marks.len() { "now" } else { "" }
+        dots.push("<i class='$cls'></i>")
+    }
+    let numhand = dec(r.marks.len()+if r.picked==0 { 1 } else { 0 })
+    let marked = r.saved.contains(r.id)
+    let save = tool("save","save",if marked { "Remove bookmark" } else { "Bookmark hand" },active(marked))
+    let move_fx = if r.picked==0 { "" } else if h.choices[r.picked-1]=="Fold" { " muck" } else if h.choices[r.picked-1]=="Check" { " tap" } else { " paid" }
+    "<main class='game$move_fx${yes(r.picked>0," answered")}'><div class='hud'><button data-do='modes'>${icon("drill")}${modes()[r.mode]}${icon("down")}</button><div class='counter'>Hand $numhand <span>/ 10</span><div class='dots'>$dots</div>$save</div></div>${table(r,h)}<section aria-live='polite'>${actions(r,h)}</section></main>"
+}
+pub fn view_app(r:Run) -> str {
+    let page = match r.page { 1 => ranges(r), 2 => lab(r), 3 => learn(r), 4 => history(r), _ => train(r) }
+    "<div class='app${yes(r.colors," four")}${yes(r.reduced," still")}'><div class='sky' aria-hidden='true'><i></i><i></i><i></i><i></i><i></i></div>${nav(r)}$page${dialog(r)}</div>"
+}
+

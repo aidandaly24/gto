@@ -1,0 +1,83 @@
+namespace deadeye
+
+test "all guided boards and opening hands use different cards" {
+    for i in 0..830 {
+        if !valid(i) { continue }
+        let h = spot(i)
+        assert h.key>0 && h.key<=h.choices.len()
+        assert h.hole.len()==4
+        let all = "${h.hole}${h.board}"
+        for a in 0..all.len()/2 {
+            for b in 0..a { assert all[2*a..2*a+2]!=all[2*b..2*b+2] }
+        }
+        assert h.pos<6 && h.villain<6
+    }
+}
+test "six max range notation, counts and seats" {
+    assert combo(0)=="AA"
+    assert combo(1)=="AKs"
+    assert combo(13)=="AKo"
+    let total:u64=0
+    for i in 0..169 {
+        total += if i/13==i%13 { 6 } else if i/13<i%13 { 4 } else { 12 }
+        for j in 1..4 { if opens(j-1,i) { assert opens(j,i) } }
+    }
+    assert total==1326
+    assert !opens(0,22) && opens(3,22)
+}
+test "25 percent pot odds and graded review" {
+    assert river(12).key==1 && river(13).key==2
+    let r=Run {}
+    let _ = event(mut r,"pick-1")
+    assert r.review.contains(0)
+    let _ = event(mut r,"pick-3")
+    assert r.done==1
+    let _ = event(mut r,"mode-5")
+    let _ = event(mut r,"pick-3")
+    assert r.right==1 && r.review.len()==0
+}
+test "the polarized game matches its analytic equilibrium for every size" {
+    for size in size_list() {
+        let p = solve(game(0),size,6000)
+        let s=size.to_f64()/100.0
+        assert p.bets[0]>0.999 && p.bets[1]>0.999
+        assert std.f64.abs(p.bets[2]-s/(2.0*(1.0+s)))<0.005
+        assert std.f64.abs(p.calls[0]-1.0/(1.0+s))<0.005
+    }
+}
+test "legal ranges and convergence in all river games" {
+    for b in 0..3 {
+        let g=game(b)
+        for hand in g.ip { for i in 0..5 { assert !hand.contains(g.cards[i*2..i*2+2]) } }
+        for hand in g.oop { for i in 0..5 { assert !hand.contains(g.cards[i*2..i*2+2]) } }
+        for size in size_list() {
+            let p=solve(g,size,6000)
+            assert p.gap<0.002 && p.gap>=0.0
+        }
+    }
+    assert overlap("AsKh","KhQd") && !overlap("AsKh","KsQd")
+}
+test "ties allow either action and the answer persists" {
+    let r=Run { id:1024 }
+    assert spot(1024).both
+    let _ = event(mut r,"pick-1")
+    assert r.right==1
+    let restored=restore(std.json.encode(r))
+    assert restored.log[0]==10245
+    assert view_app(restored).contains("Both actions work")
+}
+
+
+test "restore keeps a live solution across a range lookup and response" {
+    let r=Run { done:5,board:2,size:4 }
+    let _ = event(mut r,"mode-6")
+    let id=r.id
+    let q=restore(std.json.encode(r))
+    assert q.id==id && q.mode==6 && q.done==5
+    let _ = event(mut q,"lineup")
+    assert view_app(q).contains("Starting ranges")
+    let _ = event(mut q,"close")
+    let _ = event(mut q,"pick-1")
+    let _ = event(mut q,"solution")
+    assert q.page==2 && q.board==2 && q.size==4 && q.done==6
+}

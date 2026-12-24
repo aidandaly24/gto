@@ -1,0 +1,42 @@
+namespace deadeye
+
+pub fn topics() -> Vec<str> {
+    ["Your first hand","Why the button matters","Thinking in ranges","Facing a raise","Who owns the flop?","Draws and semi-bluffs","Getting paid on the river","The price of a call","How balance works","Blockers and adjustments"]
+}
+pub fn example(i:u64) -> u64 { [0u64,122,620,2,8,12,13,812,820,14][i] }
+pub fn lesson_body(i:u64) -> str {
+    match i {
+        0 => "<p>Each player gets two private cards. You win by making everyone else fold or by showing the best five-card hand. Use any combination of your two cards and the five shared cards.</p><h3>Follow a deal</h3><p>Before any shared cards appear, it’s preflop. The flop puts three cards on the table. The turn adds a fourth, the river a fifth. Players can bet on each street.</p><p>Facing a bet, fold to leave, call to match or raise to increase the price. With no bet to match, check to pass or bet to put chips in.</p><h3>Strongest to weakest</h3><p>Straight flush · Four of a kind · Full house · Flush · Straight · Three of a kind · Two pair · Pair · High card</p><p>A royal flush is the highest straight flush. When two players make the same pair, compare their next highest cards, called kickers. With A-K on A-8-6-3-2, you beat A-Q unless suits make a flush.</p>"
+        1 => "<p>The player with the dealer button gets to see everyone else’s action before deciding after the flop. That makes it easier to get value with strong hands and control the pot with medium ones.</p><h3>Same cards, different decision</h3><p>With king-five suited under the gun, five players can wake up with better hands. Fold in our chart. Move to the button and only two players remain. Now you can raise and sometimes win the blinds outright.</p><p>Read the seats clockwise before looking at your cards. Under the gun acts first preflop, followed by hijack, cutoff, button, small blind and big blind. Tap any seat at the table for a reminder.</p>"
+        2 => "<p>A range is every hand someone could play this way, weighted by how often they would take the action. Start with all the hands they might open, then narrow the list as the hand unfolds.</p><h3>Count combinations</h3><p>There are six ways to hold pocket aces, four ways to hold ace-king suited and twelve ways to hold ace-king offsuit. One square in a range grid can represent three times as many hands as another.</p><p>Start with which strong hands always raise. Then find the weakest opening hand in each row. Our 100 BB charts simplify those close decisions into raise or fold. In a full solution, some hands take both actions at different frequencies.</p>"
+        3 => "<p>The big blind is the first bet. An opening raise is the second. Raising that open again is called a three-bet.</p><h3>What does a raise accomplish?</h3><p>With ace-king, weaker aces can call and hands like a small pair may fold away their chance to win. From the big blind, you’ll act first after the flop, so a larger three-bet makes the opener pay for position.</p><p>Calling also has a place. Facing 2.5 BB from the button with no other callers, you have already posted 1 BB. Calling another 1.5 BB closes the action. Connected suited hands can often defend at this price.</p>"
+        4 => "<p>The preflop raiser often keeps the strongest pairs and big aces. The big blind calls with many low connected hands. The board changes which player has more strong combinations.</p><h3>Ace-seven-two rainbow</h3><p>With three different suits and few straight draws, you can bet small with many hands as the raiser. Top pair gets paid by worse pairs, and missed hands can fold out other misses cheaply.</p><h3>Nine-eight-seven with two hearts</h3><p>Now the blind can have many straights and two pairs. Check more hands that dislike a raise. When betting big, look for strong value hands and draws that can improve.</p>"
+        5 => "<p>A semi-bluff can win now by forcing a fold or later by improving. An out is an unseen card that improves you to a likely winner.</p><h3>Count each card once</h3><p>With A♥ 5♥ on K♥ 7♥ 2♣ 4♠, nine hearts make a flush and four threes make a straight. The three of hearts belongs to both lists. That leaves twelve distinct cards.</p><p>Twelve of 46 unknown cards is about 26% with one street left. A paired board might still give someone a full house, so this is a draw completion rate, not your exact chance to win.</p>"
+        6 => "<p>With no cards to come, ask which worse hands will call your bet. If you’re bluffing, name the better hands that could fold.</p><h3>Choose a target</h3><p>With the best flush on an unpaired board, many smaller flushes may pay a large bet. With a modest pair, worse hands may fold and better hands may call. Checking behind can win the same pot without risking another bet.</p><p>For a thin value bet you expect to beat more than half of the hands that call, even if only slightly. Consider what happens if your opponent can raise.</p>"
+        7 => "<p>Calling closes the action in an all-in river spot. Ignore chips you already put in. Compare the call with everything you’ll win back, including your call.</p><h3>10 BB into 20 BB</h3><p>The pot is now 30. Calling costs 10 to play for 40. Your break-even equity is 10 ÷ 40 = 25%. If your hand beats every bluff and loses to every value bet, count how often the opponent is bluffing.</p><p>Against 30% bluffs, a call earns 0.30 × 40 − 10 = 2 BB on average. You still lose seven times in ten. Judge a decision by its average return, called expected value or EV.</p>"
+        8 => "<p>Game theory optimal play is an equilibrium. Against a player using it in a heads-up game, you can’t improve your expected result by changing your strategy alone.</p><h3>Why mix bluffs with value?</h3><p>Bet 10 into 20 with either a certain winner or a certain loser. If one in four bets is a bluff, a pure bluff-catcher breaks even calling. That’s one bluff for three value bets. If the defender calls two thirds of the time, a bluff wins 20 one third of the time and loses 10 otherwise. Bluffing and giving up are tied.</p><p>Open the polarized solver. Two hands are value, four are misses. At half pot, a sixth of those misses should bet on average. The defender calls about two thirds. Switch to pot size and compare.</p>"
+        _ => "<p>Cards in your hand can’t also be in an opponent’s hand. A useful bluff-catcher removes likely value bets and leaves plausible bluffs available.</p><h3>Compare two calls</h3><p>In the solver’s Blockers spot, holding Q♣ rules out Q♦ Q♣, a full house. Holding J♥ rules out K♥ J♥, a missed draw. A hand that blocks a bluff makes calling less attractive, all else equal.</p><p>A solver’s mix depends on its inputs. If you know an opponent rarely bluffs, fold more bluff-catchers. If you only saw one surprising hand, keep your baseline until you have better evidence.</p>"
+    }
+}
+pub fn learn(r:Run) -> str {
+    let names = topics()
+    if !r.book {
+        let out = title("No-limit hold’em · ${r.read.len()} / 10 complete","Field guide")
+        out.push("<div class='sheet guide'>")
+        for i in 0..10 {
+            let id = example(i)
+            let mark = icon(if r.read.contains(i) { "check" } else { "right" })
+            out.push("<button class='line' data-do='lesson-$i'><strong>${dec(i+1)}</strong><span>${names[i]}</span>${mini(spot(id).hole)}$mark</button>")
+        }
+        out.push("</div>")
+        return "<main class='study narrow'>$out</main>"
+    }
+    let i = r.study
+    let id = example(i)
+    let h = spot(id)
+    let practice = if i>=8 { "<button class='link' data-do='page-2'>Open solver ${icon("right")}</button>" }
+        else { "<button class='link' data-do='practice-$id'>Practice this spot ${icon("right")}</button>" }
+    let next = if i==9 { "Finish guide" } else { "Mark read & continue" }
+    "<main class='study narrow'><button data-do='page-3' class='link'>${icon("left")} All lessons</button><article class='sheet lesson'><div class='eyebrow'>Lesson ${dec(i+1)} / 10</div><h1>${names[i]}</h1><div class='minirow'>${mini(h.hole)}${mini(h.board)}</div>${lesson_body(i)}<hr><div class='filters'>$practice<button class='goldbtn' data-do='read'>$next ${icon("right")}</button></div></article></main>"
+}
+

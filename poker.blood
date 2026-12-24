@@ -1,0 +1,150 @@
+namespace deadeye
+
+pub struct Spot {
+    hole: str
+    board: str = ""
+    pos: u64 = 3
+    villain: u64 = 5
+    pot: str
+    wager: str = ""
+    prompt: str
+    choices: Vec<str>
+    key: u64
+    both: bool = false
+    tip: str
+    why: str
+    lesson: u64
+    kind: str = "Guided strategy"
+}
+
+pub fn seat_name(i: u64) -> str {
+    ["UTG","HJ","CO","BTN","SB","BB"][i].clone()
+}
+pub fn position(i: u64) -> str {
+    ["Under the gun","Hijack","Cutoff","Button","Small blind","Big blind"][i].clone()
+}
+pub fn rank_at(i: u64) -> str { let s = "AKQJT98765432"; s[i..i+1].clone() }
+pub fn combo(k: u64) -> str {
+    let a = k/13
+    let b = k%13
+    if a == b { "${rank_at(a)}${rank_at(a)}" }
+    else if a < b { "${rank_at(a)}${rank_at(b)}s" }
+    else { "${rank_at(b)}${rank_at(a)}o" }
+}
+
+// Nested, pure-action practice charts. Rows above the diagonal are suited.
+// The cutoff in each row is the weakest kicker included for that seat.
+pub fn opens(pos: u64,k: u64) -> bool {
+    let a = k/13
+    let b = k%13
+    if a == b { return a <= [8u64,9,12,12][pos] }
+    let suited: Vec<u64> = match pos {
+        0 => [12u64,5,5,5,5,6,7,0,0,0,0,0,0]
+        1 => [12u64,7,6,5,6,6,7,8,0,0,0,0,0]
+        2 => [12u64,10,7,7,6,7,8,9,9,10,0,0,0]
+        _ => [12u64,12,12,10,8,9,9,10,11,11,11,12,0]
+    }
+    let offsuit: Vec<u64> = match pos {
+        0 => [4u64,2,0,0,0,0,0,0,0,0,0,0,0]
+        1 => [4u64,3,3,0,0,0,0,0,0,0,0,0,0]
+        2 => [6u64,4,4,4,0,0,0,0,0,0,0,0,0]
+        _ => [12u64,6,6,6,6,6,7,0,0,0,0,0,0]
+    }
+    if a<b { b<=suited[a] } else { a<=offsuit[b] }
+}
+pub fn open_spot(pos: u64,k: u64) -> Spot {
+    let label = combo(k)
+    let second = if k/13<k%13 { "s" } else { "h" }
+    let hole = "${label[0..1]}s${label[1..2]}$second"
+    let players = 5-pos
+    let go = opens(pos,k)
+    let line = if pos==0 { "You’re first to act." } else { "It folds to you on the ${position(pos)}." }
+    let feature = if k/13 == k%13 {
+        if go { "A pocket pair starts ahead of unpaired hands and can flop a well-hidden set." } else { "Small pairs rarely improve on the flop and often face overcards. This chart leaves the weakest pairs out here." }
+    } else if k/13 < k%13 {
+        if go { "Sharing a suit gives you more ways to make a strong hand or a draw that can keep betting." } else { "Sharing a suit helps, but weak high cards leave you vulnerable when you pair up." }
+    } else {
+        if go { "These ranks have enough high-card or straight potential to open here, even without a shared suit." } else { "Playing offsuit costs you flush potential. Pairing up can still leave you behind a better kicker." }
+    }
+    let contrast = if !go && opens(3,k) { "Try the same hand on the button. With only two blinds left, it becomes an open." }
+        else if go && !opens(0,k) { "From under the gun, the same hand folds in this chart." }
+        else if go { "It’s strong enough to open from all four seats in the chart." }
+        else { "Even on the button, this hand falls outside our opening chart." }
+    Spot { hole, pos, pot:"1.5", prompt:line, choices:["Fold","Raise 2.5 BB"], key: if go { 2 } else { 1 },
+        tip:"$players players still have cards. Would you want to face a re-raise with $label?",
+        why:"$label has $players players to get through. $feature $contrast", lesson:2, kind:"Opening chart" }
+}
+
+pub fn guided_count() -> u64 { 20 }
+
+pub fn facing(hole: str,pos: u64,villain: u64,key: u64,tip: str,why: str) -> Spot {
+    let bb = pos == 5
+    let size = if bb { "11" } else { "8" }
+    Spot { hole:hole.clone(),pos,villain,pot:"4",wager:"2.5",prompt:"The ${position(villain)} raises to 2.5 BB.",
+        choices:["Fold", if bb { "Call 1.5 BB" } else { "Call 2.5 BB" },"Raise $size BB"],key,
+        tip:tip.clone(),why:why.clone(),lesson:3 }
+}
+pub fn checked(hole: str,board: str,pot: str,key: u64,small: str,large: str,tip: str,why: str,lesson: u64) -> Spot {
+    Spot { hole:hole.clone(),board:board.clone(),pot:pot.clone(),prompt:"You raised preflop. The big blind checks.",
+        choices:["Check","Bet $small BB","Bet $large BB"],key,tip:tip.clone(),why:why.clone(),lesson }
+}
+pub fn guided(i: u64) -> Spot {
+    match i {
+        0 => facing("AsKh",3,2,3,"The cutoff opens wide. Which hands would call a re-raise while still behind you?","Ace-king dominates hands like ace-queen and king-queen. Re-raise for value and make the blinds pay to join. Raising to 8 BB also keeps you in position if the cutoff calls.")
+        1 => facing("7c2d",3,0,1,"Count the ways these two cards can improve together.","Seven-deuce offsuit can’t use both cards to make a straight or a flush. Against a tight early raise, even a pair is rarely worth much.")
+        2 => facing("8h7h",5,3,2,"Your blind is already in. How much more do you pay to close the action?","It costs 1.5 BB to play for 5.5 BB after calling. You close the action against a wide button range. Suited, connected cards can make strong hands on low boards.")
+        3 => facing("QdQs",5,3,3,"Who has more weak hands here, the button or you with queens?","The button can steal with a wide range. Queens want a larger pot against weaker pairs and high cards. Raise bigger from the blind because you’ll act first after the flop.")
+        4 => facing("Ac6d",3,0,1,"Which worse aces would raise under the gun?","A weak offsuit ace is often dominated by early-position aces. When an ace lands, you risk paying multiple bets with the worse kicker.")
+        5 => facing("9s6d",5,0,1,"A discounted price still needs a hand that can win after the flop.","Against the tightest opening seat, nine-six offsuit struggles to make strong pairs and has limited straight potential. The blind already paid is a sunk cost.")
+        6 => facing("AhAd",3,1,3,"Consider how much value a slow play could leave behind.","Aces want action at 100 BB. A re-raise builds the pot immediately while hands like kings, queens and ace-king can still pay you.")
+        7 => facing("5s5c",5,2,2,"You close the action and can hit a hidden three of a kind.","Defend a small pair for the extra 1.5 BB. You sometimes win unimproved and can win a large pot on a five. Raising pushes out some worse hands and invites a costly re-raise.")
+        8 => checked("AcQs","Ah7d2c","6",2,"2","5","On a dry ace-high flop, how much do you need to charge a seven?","You have strong top pair on a dry board. A small continuation bet gets calls from sevens and smaller pairs. A large bet risks folding out the hands you most want to keep.",4)
+        9 => checked("KsQd","9h8h7c","6",1,"2","5","Which player has more two pairs and straights here?","Low connected cards fit the big blind’s calls. You have no pair, heart or immediate straight draw. Check behind to see a free turn instead of risking a check-raise.",4)
+        10 => checked("TsTh","Tc9c7d","6",3,"2","5","Can worse hands call a big bet? How many turns change the best hand?","Top set is very strong on a wet board. Charge club draws, straight draws and two pair while they can pay. Some made straights beat you, but you can still fill up.",4)
+        11 => checked("QsQc","As7h2d8c","12",1,"4","10","You bet the flop and were called. What worse hands will pay twice?","Queens have showdown value but often trail an ace after the flop call. Check back this quiet turn to keep the pot manageable and leave weaker hands in.",5)
+        12 => checked("Ah5h","Kh7h2c4s","12",3,"4","10","You bet the flop. Count hearts and threes without counting the same card twice.","Your ace-high flush draw picked up a wheel draw. Nine hearts and three other threes can complete a strong hand. A larger semi-bluff also puts pressure on marginal pairs.",5)
+        13 => checked("AsKs","Qs9s2h4c3s","20",3,"7","20","You hold the best possible flush. What else just got there?","An unpaired board with no possible straight flush gives you the nuts. Smaller flushes can pay a big river bet. Choose the largest size offered for value.",6)
+        14 => checked("8h8d","Ks7c3d2hQs","20",1,"7","20","You can beat a seven. How often will a king fold?","A medium pair can win at showdown. Betting tends to fold out missed draws you already beat and get called by better pairs. Check back.",6)
+        15 => checked("AdKd","Kc8s3h4d2s","18",2,"6","18","The flop checked through. Target an eight or a weak king.","With top pair and top kicker, a small value bet gives an eight or an underpair a reason to look you up. A pot-sized bet risks isolating you against stronger hands.",6)
+        16 => facing("Kc3s",3,2,1,"Is position alone enough with an offsuit king and a three?","The cutoff can be wide, but your king is often dominated. An offsuit three adds little. Save the aggressive response for a hand that plays better when called.")
+        17 => facing("KdKh",5,0,3,"Even a tight opening range contains several hands that can pay you.","Only aces start ahead. A large re-raise gets value from pairs and ace-king and makes it harder for the opener to use position cheaply.")
+        18 => checked("JdTd","9d8d2s","6",3,"2","5","Count the ways a turn card can give you a straight or a flush.","You have an open-ended straight draw plus a flush draw. Betting big can win now. When called, a seven, queen or diamond may improve you. Some outs can still lose.",5)
+        _ => checked("9h9d","AhKc4s","6",1,"2","5","You beat low pairs but have only two direct outs to a set.","Aces and kings can call a bet, while smaller pairs often fold. Check back this medium pair to realize its showdown value. Strong hands in your range can do the betting.",4)
+    }
+}
+pub fn percent10(tenths: u64) -> str {
+    if tenths%10==0 { "${tenths/10}%" } else { "${tenths/10}.${tenths%10}%" }
+}
+pub fn size_list() -> Vec<u64> { [25u64,33,50,75,100,150] }
+pub fn river(i: u64) -> Spot {
+    let b = [5u64,7,10,15,20,30][i/5]
+    let p = [10u64,18,23,32,44][i%5]
+    let total = 20+2*b
+    let win = p*total > b*100
+    let need = percent10((1000*b+total/2)/total)
+    Spot { hole:"KhQh",board:"Ks8c6d3s2h",pos:5,villain:3,pot:"${20+b}",wager:"$b",
+        prompt:"BTN jams $b BB into 20. You beat only bluffs ($p% of bets).",
+        choices:["Fold","Call $b BB"],key:if win { 2 } else { 1 },
+        tip:"Divide what you must call by the entire pot after you call.",
+        why:"Risk $b BB to play for $total BB. You need $b ÷ $total = $need equity. The button bluffs $p% of the time. That’s ${if win { "above" } else { "below" }} your break-even point, so ${if win { "calling earns chips" } else { "folding saves chips" }} over many hands.",
+        lesson:7,kind:"Exact pot odds" }
+}
+pub fn spot(id: u64) -> Spot {
+    if solver_id(id) { solved_spot(id,true) }
+    else if id>=800 { river(id-800) }
+    else if id>=100 { open_spot((id-100)/169,(id-100)%169) }
+    else { guided(id) }
+}
+pub fn choose(r: Run,n: u64) -> u64 {
+    let mode = if r.mode==0 { [2u64,1,3,4,2,1,3,4,1,3][n%10] } else { r.mode }
+    let t = if r.mode==0 { (n/10)*[0u64,3,2,3,2][mode]+[0u64,0,0,0,1,1,1,1,2,2][n%10] } else { n }
+    match mode {
+        1 => 100+(t*233+22)%676
+        2 => [0u64,2,1,3,5,6,4,7,16,17][t%10]
+        3 => [8u64,11,13,9,12,14,10,15,18,19][t%10]
+        4 => 800+(t*13+12)%30
+        6 => 1000+(r.board*6+r.size)*11+(n*7)%11
+        _ => if r.review.len()>0 { r.review[n%r.review.len()] } else { 0 }
+    }
+}
+
