@@ -5,6 +5,8 @@
   <p><a href="https://gto.aidan-daly.com"><b>Play Deadeye</b></a> · <a href="#the-solver">Solver model</a> · <a href="#run-locally">Local setup</a></p>
 </div>
 
+[![Deadeye poker trainer showing a full hand on the button, with Fold and Raise controls](docs/deadeye.png)](https://gto.aidan-daly.com)
+
 Deadeye is a browser-based Hold’em trainer with a Blood solver compiled to WebAssembly. Training, computation and history stay in the browser. No accounts, payments, tracking or real-money play.
 
 ## At the table
