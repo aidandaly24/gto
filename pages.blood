@@ -76,16 +76,17 @@ pub fn history(r:Run) -> str {
     "<main class='study narrow'>$name<div class='sheet'><button class='link' data-do='filter-3'>${icon("left")} Full hand history</button><h3>Drill results</h3><div class='stats'><span><strong>${r.done}</strong>Attempts</span><span><strong>${pct(r.right,r.done)}</strong>Accuracy</span><span><strong>${r.best}</strong>Best streak</span></div><div class='filters'>$options$drill</div>$rows<p class='muted'>Last 200 attempts. Your progress, bookmarks and mistakes stay in this browser.</p></div></main>"
 }
 pub fn mode_dialog(r:Run) -> str {
-    let out = "<h2>Choose your game</h2><p>Fresh cards every hand. Play until you stop.</p>"
+    let out = "<h2>Choose your game</h2><div id='sixselect'></div><details class='heads'><summary>Heads-up training</summary>"
     let tips = ["Alternate between the button and big blind.","Open in position and play the full hand.","Face a button open and play out of position.","Skip preflop in a single-raised pot."]
     for i in 7..11 {
         out.push("<button class='line${active(i==r.mode)}' data-do='mode-$i'><span><b>${modes()[i]}</b><small>${tips[i-7]}</small></span>${icon("right")}</button>")
     }
-    out.push("<h3>Single decisions</h3>")
+    out.push("</details><details><summary>Single decisions</summary>")
     let short = ["Shuffle through the study library.","Practice all 169 hands from four positions.","Ten guided preflop examples.","Ten guided postflop examples.","Thirty bluff-frequency puzzles.","${r.review.len()} missed drill spots.","Practice the 11 combos in the selected solution."]
     for i in [1u64,4,6,5,0,2,3] {
         out.push("<button class='line${active(i==r.mode)}' data-do='mode-$i'${yes(i==5 && r.review.len()==0," disabled")}><span><b>${modes()[i]}</b><small>${short[i]}</small></span>${icon("right")}</button>")
     }
+    out.push("</details>")
     out
 }
 pub fn toggle(label:str,cmd:str,y:bool) -> str {

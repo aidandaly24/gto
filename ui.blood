@@ -43,7 +43,7 @@ pub fn nav(r:Run) -> str {
 pub fn street(h:Spot) -> str {
     match h.board.len() { 6 => "Flop", 8 => "Turn", 10 => "River", _ => "Preflop" }
 }
-pub fn modes() -> Vec<str> { ["Study mix","Opening hands","Facing a raise","Postflop play","River calls","Retry mistakes","River lab","Full hands","Play the button","Defend the blind","Start on the flop"] }
+pub fn modes() -> Vec<str> { ["Study mix","Opening hands","Facing a raise","Postflop play","River calls","Retry mistakes","River lab","Full hands","Play the button","Defend the blind","Start on the flop","6-max hands","Multiway flops"] }
 pub fn cards(s:str) -> str {
     let out = ""
     for j in 0..s.len()/2 {

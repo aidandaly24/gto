@@ -109,3 +109,9 @@ pub fn street_solve(data: [f64], mut out: [f64]) -> u32 {
 pub fn button_open(k: u32) -> u32 {
     if k<169 && opens(3,k.to_u64()) { 1 } else { 0 }
 }
+
+// Expose the same first-in ranges used in the study grid to all table seats.
+@export("seat_open")
+pub fn seat_open(seat: u32, k: u32) -> u32 {
+    if seat<4 && k<169 && opens(seat.to_u64(),k.to_u64()) { 1 } else { 0 }
+}

@@ -1,3 +1,5 @@
+import { initSix } from "./six.js"
+import { forecast, headsUp, rangeWeight } from "./field.js"
 import {
   actions,
   deck,
@@ -17,6 +19,7 @@ function seedFor(s) {
   let x = 2166136261
   for (const ch of text(s.board) + JSON.stringify(s.log.filter((a) => a.street < s.street)))
     x = Math.imul(x ^ ch.charCodeAt(0), 16777619)
+  x ||= 1
   return () => {
     x ^= x << 13
     x ^= x >>> 17
@@ -25,6 +28,7 @@ function seedFor(s) {
   }
 }
 function likelihood(cards, s, who) {
+  if (s.tableRanges) return rangeWeight(cards, s.board, s.tableRanges[who])
   let weight = 1,
     count = 0
   for (const a of s.log) {
@@ -164,9 +168,11 @@ export function tree(s, groups) {
 }
 export function createSolver(engine) {
   initChart(engine)
+  initSix(engine)
   const input = engine.blood_alloc(1024 * 1024, 16),
     output = engine.blood_alloc(1024 * 1024, 16)
   return function solve(s, settings = {}) {
+    if (s.six) return s.atStart.length === 2 ? solve(headsUp(s), settings) : forecast(s)
     const rng = seedFor(s)
     const groups = [0, 5, 8, 0][s.street]
     const steps = settings.steps ?? [0, 92, 110, 360][s.street]

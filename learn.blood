@@ -1,9 +1,9 @@
 namespace deadeye
 
 pub fn topics() -> Vec<str> {
-    ["Your first hand","Why the button matters","Thinking in ranges","Facing a raise","Who owns the flop?","Draws and semi-bluffs","Getting paid on the river","The price of a call","How balance works","Blockers and adjustments"]
+    ["Your first hand","Why the button matters","Thinking in ranges","Facing a raise","Who owns the flop?","Draws and semi-bluffs","Getting paid on the river","The price of a call","How balance works","Blockers and adjustments","Playing a multiway pot"]
 }
-pub fn example(i:u64) -> u64 { [0u64,122,620,2,8,12,13,812,820,14][i] }
+pub fn example(i:u64) -> u64 { [0u64,122,620,2,8,12,13,812,820,14,8][i] }
 pub fn lesson_body(i:u64) -> str {
     match i {
         0 => "<p>Each player gets two private cards. You win by making everyone else fold or by showing the best five-card hand. Use any combination of your two cards and the five shared cards.</p><h3>Follow a deal</h3><p>Before any shared cards appear, it’s preflop. The flop puts three cards on the table. The turn adds a fourth, the river a fifth. Players can bet on each street.</p><p>Facing a bet, fold to leave, call to match or raise to increase the price. With no bet to match, check to pass or bet to put chips in.</p><h3>Strongest to weakest</h3><p>Straight flush · Four of a kind · Full house · Flush · Straight · Three of a kind · Two pair · Pair · High card</p><p>A royal flush is the highest straight flush. When two players make the same pair, compare their next highest cards, called kickers. With A-K on A-8-6-3-2, you beat A-Q unless suits make a flush.</p>"
@@ -15,18 +15,19 @@ pub fn lesson_body(i:u64) -> str {
         6 => "<p>With no cards to come, ask which worse hands will call your bet. If you’re bluffing, name the better hands that could fold.</p><h3>Choose a target</h3><p>With the best flush on an unpaired board, many smaller flushes may pay a large bet. With a modest pair, worse hands may fold and better hands may call. Checking behind can win the same pot without risking another bet.</p><p>For a thin value bet you expect to beat more than half of the hands that call, even if only slightly. Consider what happens if your opponent can raise.</p>"
         7 => "<p>Calling closes the action in an all-in river spot. Ignore chips you already put in. Compare the call with everything you’ll win back, including your call.</p><h3>10 BB into 20 BB</h3><p>The pot is now 30. Calling costs 10 to play for 40. Your break-even equity is 10 ÷ 40 = 25%. If your hand beats every bluff and loses to every value bet, count how often the opponent is bluffing.</p><p>Against 30% bluffs, a call earns 0.30 × 40 − 10 = 2 BB on average. You still lose seven times in ten. Judge a decision by its average return, called expected value or EV.</p>"
         8 => "<p>Game theory optimal play is an equilibrium. Against a player using it in a heads-up game, you can’t improve your expected result by changing your strategy alone.</p><h3>Why mix bluffs with value?</h3><p>Bet 10 into 20 with either a certain winner or a certain loser. If one in four bets is a bluff, a pure bluff-catcher breaks even calling. That’s one bluff for three value bets. If the defender calls two thirds of the time, a bluff wins 20 one third of the time and loses 10 otherwise. Bluffing and giving up are tied.</p><p>Open the polarized solver. Two hands are value, four are misses. At half pot, a sixth of those misses should bet on average. The defender calls about two thirds. Switch to pot size and compare.</p>"
-        _ => "<p>Cards in your hand can’t also be in an opponent’s hand. A useful bluff-catcher removes likely value bets and leaves plausible bluffs available.</p><h3>Compare two calls</h3><p>In the solver’s Blockers spot, holding Q♣ rules out Q♦ Q♣, a full house. Holding J♥ rules out K♥ J♥, a missed draw. A hand that blocks a bluff makes calling less attractive, all else equal.</p><p>A solver’s mix depends on its inputs. If you know an opponent rarely bluffs, fold more bluff-catchers. If you only saw one surprising hand, keep your baseline until you have better evidence.</p>"
+        9 => "<p>Cards in your hand can’t also be in an opponent’s hand. A useful bluff-catcher removes likely value bets and leaves plausible bluffs available.</p><h3>Compare two calls</h3><p>In the solver’s Blockers spot, holding Q♣ rules out Q♦ Q♣, a full house. Holding J♥ rules out K♥ J♥, a missed draw. A hand that blocks a bluff makes calling less attractive, all else equal.</p><p>A solver’s mix depends on its inputs. If you know an opponent rarely bluffs, fold more bluff-catchers. If you only saw one surprising hand, keep your baseline until you have better evidence.</p>"
+        _ => "<p>You’re in the big blind with top pair. You and the small blind check. The button bets 5 BB into 10 BB. Before you react, watch what the small blind does.</p><h3>A better price can still be a worse call</h3><p>If the small blind folds, you pay 5 to play for 20. You need 25% equity if there’s no more betting. If the small blind calls, you pay 5 to play for 25, so the price drops to 20%. Now you have to beat two hands. An extra caller can reduce your share by more than the discount.</p><h3>Who gets the last word?</h3><p>You close the action if you call. Switch seats with the small blind. A call there leaves the big blind free to raise and charge you again. Look for draws that can make the best possible hand. A low flush can improve and still lose a big pot.</p><h3>Why bluffs get harder</h3><p>Risking 5 BB to win 10 needs everyone to fold more than a third of the time if you can’t win at showdown. If two opponents each fold half the time independently, both fold just a quarter of the time. A strong draw gives you a second way to win.</p><h3>At the table</h3><p>Play a three-way flop, then open Compare equity after your decision. Compare your share against the bettor alone with your share of the whole pot. Try the same exercise with five opponents.</p>"
     }
 }
 pub fn learn(r:Run) -> str {
     let names = topics()
     if !r.book {
-        let out = title("No-limit hold’em · ${r.read.len()} / 10 complete","Field guide")
+        let out = title("No-limit hold’em · ${r.read.len()} / 11 complete","Field guide")
         out.push("<div class='sheet guide'>")
-        for i in 0..10 {
+        for i in 0..11 {
             let id = example(i)
             let mark = icon(if r.read.contains(i) { "check" } else { "right" })
-            out.push("<button class='line' data-do='lesson-$i'><strong>${dec(i+1)}</strong><span>${names[i]}</span>${mini(spot(id).hole)}$mark</button>")
+            out.push("<button class='line' data-do='lesson-$i'><strong>${dec(i+1)}</strong><span>${names[i]}</span>${mini(if i==10 { "KhJd" } else { spot(id).hole })}$mark</button>")
         }
         out.push("</div>")
         return "<main class='study narrow'>$out</main>"
@@ -34,9 +35,11 @@ pub fn learn(r:Run) -> str {
     let i = r.study
     let id = example(i)
     let h = spot(id)
-    let practice = if i>=8 { "<button class='link' data-do='page-2'>Open solver ${icon("right")}</button>" }
+    let cards = if i==10 { "${mini("KhJd")}${mini("Ks9c6c")}" } else { "${mini(h.hole)}${mini(h.board)}" }
+    let practice = if i==10 { "<button class='link' data-do='multiway'>Practice multiway ›</button>" }
+        else if i>=8 { "<button class='link' data-do='page-2'>Open solver ${icon("right")}</button>" }
         else { "<button class='link' data-do='practice-$id'>Practice this spot ${icon("right")}</button>" }
-    let next = if i==9 { "Finish guide" } else { "Mark read & continue" }
-    "<main class='study narrow'><button data-do='page-3' class='link'>${icon("left")} All lessons</button><article class='sheet lesson'><div class='eyebrow'>Lesson ${dec(i+1)} / 10</div><h1>${names[i]}</h1><div class='minirow'>${mini(h.hole)}${mini(h.board)}</div>${lesson_body(i)}<hr><div class='filters'>$practice<button class='goldbtn' data-do='read'>$next ${icon("right")}</button></div></article></main>"
+    let next = if i==10 { "Finish guide" } else { "Mark read & continue" }
+    "<main class='study narrow'><button data-do='page-3' class='link'>${icon("left")} All lessons</button><article class='sheet lesson'><div class='eyebrow'>Lesson ${dec(i+1)} / 11</div><h1>${names[i]}</h1><div class='minirow'>$cards</div>${lesson_body(i)}<hr><div class='filters'>$practice<button class='goldbtn' data-do='read'>$next ${icon("right")}</button></div></article></main>"
 }
 

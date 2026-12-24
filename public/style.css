@@ -443,3 +443,78 @@ kbd{display:none}
  .livegame.answered .desk .shown{top:-16%}
  .livegame.answered .desk:not(.street0) .middle{top:48%}
 }
+
+/* Six-seat training and the side-by-side equity readout. */
+.sixmenu{display:grid;gap:12px}
+.sixmenu h3{margin:3px 0 0;font:600 16px Cond;letter-spacing:1.1px;text-transform:uppercase}
+.sixmenu p{margin:0;font-size:16px;line-height:1.35}
+.sixmenu .goldbtn{justify-self:center;margin-top:7px}
+.sixchoices{display:flex;gap:2px;align-items:stretch;border-bottom:1px solid var(--line);background:#0c0c1880;border-radius:5px}
+.sixchoices button{font:600 17px Cond;color:#cbbfb0;min-height:44px;flex:1}
+.sixchoices button[aria-pressed=true]{color:var(--gold);background:#77462742;box-shadow:inset 0 -2px var(--gold)}
+.sixchoices button:first-child:nth-last-child(7){flex:1.44}
+.sixchoices:first-child button{font:700 17px Bitter}
+.sixmax .plate small{color:#f4d5a6;font:600 clamp(11px,1.35cqw,16px) Cond;position:absolute;left:50%;top:-1.35em;translate:-50% 0;background:#191721;border:1px solid #ae8652;border-bottom:none;border-radius:4px 4px 0 0;padding:.04em .45em;line-height:1.24}
+.sixmax .playercount{font:600 clamp(14px,1.9cqw,22px) Cond;color:#ffe2a5;white-space:nowrap;border-left:1px solid #ffe2a585;padding-left:.55em}
+.sixmax .plate{min-width:11cqw}
+.sixmax .won .portrait{box-shadow:0 0 2cqw #ffcc5b}
+.sixmax .won .plate{border-color:#f6d28f}
+.sixmax .shown{pointer-events:none}
+.sixmax .o5 .shown{left:auto;right:90%}
+.sixmax .o3 .shown{left:99%;top:8%}
+.sixmax .o4 .dealer,.sixmax .o5 .dealer{right:auto;left:-2.8cqw}
+.sixmax .o1 .shown,.sixmax .o5 .shown{top:16%}
+.sixmax .p3{top:26%}
+.sixmax .desk:not(.street0) .p3{left:32%;top:18%}
+.sixmax .desk:not(.street0) .p2{left:22%;top:37%}
+.sixmax .desk:not(.street0) .p4{left:78%;top:37%}
+.endlink{color:var(--gold);font:600 16px Cond;padding:3px 0 6px}
+.equityrow{display:flex;align-items:center;gap:10px;font:600 17px Cond;margin:9px 0}
+.equityrow span{min-width:78px}.equityrow b{min-width:40px;text-align:right}
+.equityrow:has(+h3){color:#86e0bf}.equityrow:has(+h3) .track{--bar:#6fd3ae}
+.seatstats{margin:0 0 20px;border:0}
+.seatstats .breakdown{margin:10px auto}
+@media(max-width:779px) and (min-height:541px),(max-width:539px){
+ .sixmax .desk .plate{min-width:20cqw}
+ .sixmax .playercount{font-size:clamp(12px,4.8cqw,18px)}
+ .sixmax .desk .o2 .backs,.sixmax .desk .o4 .backs{top:7%}
+ .sixmax .desk:not(.street0) .p2{left:33%;top:27%}
+ .sixmax .desk:not(.street0) .p3{left:50%;top:21%}
+ .sixmax .desk:not(.street0) .p4{left:67%;top:27%}
+ .sixmax .desk:not(.street0) .p1{left:24%;top:65%}
+ .sixmax .desk:not(.street0) .p5{left:76%;top:65%}
+ .sixmax .desk.street0 .p2{left:33%;top:31%}
+ .sixmax .desk.street0 .p4{left:67%;top:31%}
+ .sixmax .desk.street0 .p3{top:23%}
+ .sixmax .desk .o3 .shown{top:7%;left:97%}
+ .sixmax .desk .o2 .shown,.sixmax .desk .o4 .shown{top:21%}
+ .sixmax .desk .o4 .dealer{right:auto;left:-4cqw}
+ .sixmax .desk .o1 .shown,.sixmax .desk .o5 .shown{top:47%}
+ .sixmax .desk .put{font-size:clamp(10px,4.2cqw,16px)}
+ .sixmax .desk .op .shown .mini{font-size:4.7cqw}
+ .sixmax .desk .shown .card{background:#fff4dc}
+ .sixmax .desk .dealer{top:77%;right:-4.5cqw}
+ .sixmax .desk .hero .dealer{top:62%;right:-1cqw}
+ .sixmax .desk .o5 .dealer{right:auto;left:-5cqw}
+ .sixmax .plate small{font-size:clamp(10px,3.8cqw,14px)}
+ .seatstats .breakdown b{font-size:16px}
+}
+@media(max-width:395px){
+ .sixchoices button{font-size:15px}
+ .sixchoices:first-child button{font-size:15px}
+ .sixmax.answered .desk .put{font-size:clamp(9px,4.3cqw,14px)}
+ .sixmax.answered .playercount{font-size:clamp(10px,4cqw,15px)}
+ .sixmax.answered .desk .plate small{font-size:9px}
+ .seatstats .breakdown b{font-size:14px}
+}
+
+@media(max-width:779px) and (min-height:541px),(max-width:539px){
+ @container (max-width:290px){
+  .sixmax.answered .desk:not(.street0) .pot .hoard{display:none}
+  .sixmax.answered .desk:not(.street0) .pot strong{font-size:clamp(11px,6cqw,15px)}
+  .sixmax .desk .plate small{font-size:clamp(9px,3.75cqw,11px)}
+ }
+ .sixmax .desk .pot strong{max-width:none}
+ .seatstats .breakdown{flex-wrap:wrap}
+ .seatstats .breakdown span{flex:1 1 27%}
+}
