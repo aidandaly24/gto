@@ -43,7 +43,7 @@ pub fn nav(r:Run) -> str {
 pub fn street(h:Spot) -> str {
     match h.board.len() { 6 => "Flop", 8 => "Turn", 10 => "River", _ => "Preflop" }
 }
-pub fn modes() -> Vec<str> { ["Mixed practice","Opening hands","Facing a raise","Postflop play","River calls","Retry mistakes","Solver practice"] }
+pub fn modes() -> Vec<str> { ["Study mix","Opening hands","Facing a raise","Postflop play","River calls","Retry mistakes","River lab","Full hands","Play the button","Defend the blind","Start on the flop"] }
 pub fn cards(s:str) -> str {
     let out = ""
     for j in 0..s.len()/2 {
@@ -100,7 +100,7 @@ pub fn feedback(h:Spot,pick:u64) -> str {
 }
 pub fn actions(r:Run,h:Spot) -> str {
     if r.picked!=0 {
-        let next = if r.marks.len()>=10 { "See results" } else { "Next hand" }
+        let next = if r.mode==5 && r.review.len()==0 { "Full hands" } else { "Next spot" }
         let more = if solver_id(r.id) { "<button class='link' data-do='solution'>${icon("Solver")} See solution</button>" } else { "<button class='link' data-do='lesson-${h.lesson}'>${icon("Learn")} Related lesson</button>" }
         return "<div class='answer'><div>${feedback(h,r.picked)}</div><div class='after'><button data-do='next' class='goldbtn'>$next ${icon("right")}</button>$more</div></div>"
     }
@@ -119,16 +119,15 @@ pub fn actions(r:Run,h:Spot) -> str {
 }
 pub fn train(r:Run) -> str {
     let h = spot(r.id)
-    let dots = ""
-    for i in 0..10 {
-        let cls = if i<r.marks.len() { if r.marks[i]==1 { "hit" } else { "miss" } } else if i==r.marks.len() { "now" } else { "" }
-        dots.push("<i class='$cls'></i>")
+    if r.mode>=7 {
+        let layout = Spot { hole:"AsKh",pos:3,board:"",pot:"1.5",prompt:"",choices:[],key:0,tip:"",why:"",lesson:0 }
+        return "<main class='game livegame'><div class='hud'><button data-do='modes'>${icon("drill")}${modes()[r.mode]}${icon("down")}</button><div class='counter'><button class='handno' data-do='trace'></button>${tool("save","save","Bookmark hand","")}</div></div>${table(r,layout)}<section aria-live='polite'></section><template id='symbols'>${icon("right")}${icon("Review")}${icon("hint")}${icon("Solver")}${icon("skip")}</template></main>"
     }
-    let numhand = dec(r.marks.len()+if r.picked==0 { 1 } else { 0 })
+    let numhand = dec(r.done+if r.picked==0 { 1 } else { 0 })
     let marked = r.saved.contains(r.id)
     let save = tool("save","save",if marked { "Remove bookmark" } else { "Bookmark hand" },active(marked))
     let move_fx = if r.picked==0 { "" } else if h.choices[r.picked-1]=="Fold" { " muck" } else if h.choices[r.picked-1]=="Check" { " tap" } else { " paid" }
-    "<main class='game$move_fx${yes(r.picked>0," answered")}'><div class='hud'><button data-do='modes'>${icon("drill")}${modes()[r.mode]}${icon("down")}</button><div class='counter'>Hand $numhand <span>/ 10</span><div class='dots'>$dots</div>$save</div></div>${table(r,h)}<section aria-live='polite'>${actions(r,h)}</section></main>"
+    "<main class='game$move_fx${yes(r.picked>0," answered")}'><div class='hud'><button data-do='modes'>${icon("drill")}${modes()[r.mode]}${icon("down")}</button><div class='counter'>Spot $numhand$save</div></div>${table(r,h)}<section aria-live='polite'>${actions(r,h)}</section></main>"
 }
 pub fn view_app(r:Run) -> str {
     let page = match r.page { 1 => ranges(r), 2 => lab(r), 3 => learn(r), 4 => history(r), _ => train(r) }

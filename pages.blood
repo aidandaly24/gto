@@ -42,7 +42,7 @@ pub fn lab(r:Run) -> str {
     let g = game(r.board)
     let size = size_list()[r.size]
     let policy = solve(g,size,6000)
-    let name = title("Heads-up  ·  Single bet","River solver")
+    let name = title("Heads-up  ·  Single bet","River lab")
     let tabs = tabset("board",["Polarized","Blockers","Flush river"],r.board)
     let sizes = tabset("size",["25%","33%","50%","75%","100%","150%"],r.size)
     let a = distribution("Button · Bet vs. check",g.ip,policy.bets)
@@ -50,10 +50,13 @@ pub fn lab(r:Run) -> str {
     let gap = (policy.gap*10000.0+0.5).to_u64()
     let need = percent10((1000*size+50+size)/(100+size*2))
     let mdf = percent10((100000+50+size/2)/(100+size))
-    "<main class='study'>$name<div class='sheet solver'><div class='config'>$tabs${mini(g.cards)}<div><h3>Bet size · % of pot</h3>$sizes</div></div><div class='split'>$a$b<article><h3>What changes?</h3><p>${g.note}</p><p>Facing a $size% pot bet, a call needs <b>$need equity</b> to break even. In the pure polarized model, the defender calls <b>$mdf</b> to make bluffing worth exactly as much as giving up.</p><button class='goldbtn' data-do='mode-6'>Train this spot ${icon("right")}</button><br><br><button class='link' data-do='lesson-8'>How to read a mix ${icon("right")}</button></article></div><details><summary>Model &amp; accuracy · 6,000 iterations</summary><p>The big blind has checked. The button can bet the selected size or check back. The big blind can call or fold. No raises or rake. All legal pairs of listed hands are equally likely. Shared cards remove impossible matchups. Each line shows the first action’s frequency for that hand. The rest is the second action.</p><p>Blood runs regret matching+ here in your browser. The two players’ combined improvement from switching individually to best responses is about $gap / 10,000 of the starting pot. Rounding can hide tiny differences. Multiple mixes can be equally good.</p></details></div></main>"
+    "<main class='study'>$name<div id='solvernav'></div><div class='sheet solver'><div class='config'>$tabs${mini(g.cards)}<div><h3>Bet size · % of pot</h3>$sizes</div></div><div class='split'>$a$b<article><h3>What changes?</h3><p>${g.note}</p><p>Facing a $size% pot bet, a call needs <b>$need equity</b> to break even. In the pure polarized model, the defender calls <b>$mdf</b> to make bluffing worth exactly as much as giving up.</p><button class='goldbtn' data-do='mode-6'>Train this spot ${icon("right")}</button><br><br><button class='link' data-do='lesson-8'>How to read a mix ${icon("right")}</button></article></div><details><summary>Model &amp; accuracy · 6,000 iterations</summary><p>The big blind has checked. The button can bet the selected size or check back. The big blind can call or fold. No raises or rake. All legal pairs of listed hands are equally likely. Shared cards remove impossible matchups. Each line shows the first action’s frequency for that hand. The rest is the second action.</p><p>Blood runs regret matching+ here in your browser. The two players’ combined improvement from switching individually to best responses is about $gap / 10,000 of the starting pot. Rounding can hide tiny differences. Multiple mixes can be equally good.</p></details></div></main>"
 }
 pub fn history(r:Run) -> str {
     let name = title("On this device","Hand review")
+    if r.filter==3 {
+        return "<main class='study narrow'>$name<div class='sheet' id='fullhistory'></div></main>"
+    }
     let options = tabset("filter",["Recent","Missed · ${r.review.len()}","Saved · ${r.saved.len()}"],r.filter)
     let list = if r.filter==0 { r.log.clone() } else if r.filter==1 { r.review.clone() } else { r.saved.clone() }
     let rows = ""
@@ -70,13 +73,18 @@ pub fn history(r:Run) -> str {
         rows.push("<button class='line' data-do='$link'>${mini(h.hole)}<span><b>${street(h)} · ${seat_name(h.pos)}</b><small>${h.prompt}</small></span>$status${icon("right")}</button>")
     }
     let drill = yes(r.review.len()>0,"<button data-do='mode-5' class='link'>Retry mistakes ${icon("right")}</button>")
-    "<main class='study narrow'>$name<div class='sheet'><div class='stats'><span><strong>${r.done}</strong>Attempts</span><span><strong>${pct(r.right,r.done)}</strong>Accuracy</span><span><strong>${r.best}</strong>Best streak</span></div><div class='filters'>$options$drill</div>$rows<p class='muted'>Last 200 attempts. Your progress, bookmarks and mistakes stay in this browser.</p></div></main>"
+    "<main class='study narrow'>$name<div class='sheet'><button class='link' data-do='filter-3'>${icon("left")} Full hand history</button><h3>Drill results</h3><div class='stats'><span><strong>${r.done}</strong>Attempts</span><span><strong>${pct(r.right,r.done)}</strong>Accuracy</span><span><strong>${r.best}</strong>Best streak</span></div><div class='filters'>$options$drill</div>$rows<p class='muted'>Last 200 attempts. Your progress, bookmarks and mistakes stay in this browser.</p></div></main>"
 }
 pub fn mode_dialog(r:Run) -> str {
-    let out = "<h2>Choose a drill</h2><p>Ten decisions per round. Choose a drill to start a new round.</p>"
-    let tips = ["Alternate preflop, postflop and pot odds.","Decide when to open from four positions.","Defend the blind or re-raise in position.","Practice betting and checking across streets.","Compare bluff frequencies with pot odds.","${r.review.len()} hands left to correct.","Play the current river solution from both seats."]
-    for i in 0..7 {
-        out.push("<button class='line${active(i==r.mode)}' data-do='mode-$i'${yes(i==5 && r.review.len()==0," disabled")}><span><b>${modes()[i]}</b><small>${tips[i]}</small></span>${icon("right")}</button>")
+    let out = "<h2>Choose your game</h2><p>Fresh cards every hand. Play until you stop.</p>"
+    let tips = ["Alternate between the button and big blind.","Open in position and play the full hand.","Face a button open and play out of position.","Skip preflop in a single-raised pot."]
+    for i in 7..11 {
+        out.push("<button class='line${active(i==r.mode)}' data-do='mode-$i'><span><b>${modes()[i]}</b><small>${tips[i-7]}</small></span>${icon("right")}</button>")
+    }
+    out.push("<h3>Single decisions</h3>")
+    let short = ["Shuffle through the study library.","Practice all 169 hands from four positions.","Ten guided preflop examples.","Ten guided postflop examples.","Thirty bluff-frequency puzzles.","${r.review.len()} missed drill spots.","Practice the 11 combos in the selected solution."]
+    for i in [1u64,4,6,5,0,2,3] {
+        out.push("<button class='line${active(i==r.mode)}' data-do='mode-$i'${yes(i==5 && r.review.len()==0," disabled")}><span><b>${modes()[i]}</b><small>${short[i]}</small></span>${icon("right")}</button>")
     }
     out
 }
@@ -96,13 +104,10 @@ pub fn dialog(r:Run) -> str {
             out.push("</div><p>One bet size, no raising. When facing a bet, consider which hands would actually bet.</p>")
             out
         }
-        "settings" => "<h2>Table settings</h2>${toggle("Card & chip sounds","sound",!r.quiet)}${toggle("Four-color deck","colors",r.colors)}${toggle("Reduce motion","motion",r.reduced)}<h3>Keyboard</h3><p>1–3 choose an action. Space deals the next hand. H shows a hint, B bookmarks a hand and M toggles sound.</p><button class='link' data-do='lesson-0'>New to poker? Start here ${icon("right")}</button>"
+        "settings" => "<h2>Table settings</h2>${toggle("Card & chip sounds","sound",!r.quiet)}${toggle("Four-color deck","colors",r.colors)}${toggle("Reduce motion","motion",r.reduced)}<h3>Keyboard</h3><p>1–3 choose an action. Space continues play. H shows a hint, B saves a hand and M toggles sound.</p><button class='link' data-do='lesson-0'>New to poker? Start here ${icon("right")}</button>"
         "seats" => "<h2>Reading the seats</h2><p>UTG acts first before the flop. Action moves clockwise from there. The button (D) acts last after the flop if still in the hand.</p><p>UTG · Under the gun<br>HJ · Hijack<br>CO · Cutoff<br>BTN · Button<br>SB · Small blind, posts 0.5 BB<br>BB · Big blind, posts 1 BB</p><p>Amounts use big blinds. A raise to 8 BB means 8 BB total. The pot includes all chips already put in.</p><button class='link' data-do='lesson-1'>Learn about position ${icon("right")}</button>"
-        "recap" => {
-            let wins:u64 = 0
-            for mark in r.marks { wins += mark }
-            "<div class='eyebrow'>Round complete</div><h2>$wins of 10 correct</h2><p>You have ${r.review.len()} missed hands to revisit. Get a hand right to clear it from review.</p><div class='after'><button class='goldbtn' data-do='again'>Deal another round ${icon("right")}</button><button class='link' data-do='page-4'>Review hands</button></div>"
-        }
+        "trace" => "<div id='handtrace'></div>"
+        "detail" => "<div id='detail'></div>"
         _ => {
             let v = r.pop.split("-")
             if v.len()<2 || num(v[1])>=r.log.len() { return "" }

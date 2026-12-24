@@ -81,3 +81,18 @@ test "restore keeps a live solution across a range lookup and response" {
     let _ = event(mut q,"solution")
     assert q.page==2 && q.board==2 && q.size==4 && q.done==6
 }
+
+test "play through the tenth drill without a recap or reset" {
+    let r = Run { mode:1,id:100 }
+    for i in 0..55 {
+        let before=r.id
+        let _=event(mut r,"pick-1")
+        let _=event(mut r,"next")
+        assert r.pop=="" && r.picked==0 && r.done==i+1
+        assert r.id!=before && valid(r.id)
+        r=restore(std.json.encode(r))
+    }
+    let _=event(mut r,"mode-7")
+    assert view_app(r).contains("Full hands")
+    assert r.done==55
+}

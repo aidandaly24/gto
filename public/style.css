@@ -363,3 +363,83 @@ kbd{display:none}
  .game .desk{width:min(86cqw,151cqh)}.game .p3{top:32%}
 }
 
+
+/* Continuous play. Keep the cards in place between betting rounds. */
+.handno{min-height:42px;font:inherit;gap:10px}.handno svg{color:var(--gold);width:18px}
+.livegame .you{white-space:pre}
+.livegame .answer small{color:#ffda95;font-size:.95em;display:block;margin-bottom:.32em}
+.livegame .answer h2{font-size:clamp(20px,2vw,27px)}
+.livegame .plate{min-width:11.3cqw}
+.livegame .op.out{filter:drop-shadow(0 3px 4px #01010b88) brightness(.85)}
+.shown{position:absolute;top:2%;left:90%;filter:drop-shadow(0 2px 3px #0007)}
+.shown .mini{font-size:2.25cqw}.o4 .shown{left:auto;right:90%}
+.shown .card:first-child{rotate:-6deg}.shown .card:last-child{rotate:6deg}
+.flipped,.shown{animation:turnover .32s ease-out both}
+.board .flipped:nth-child(2){animation-delay:.06s}.board .flipped:nth-child(3){animation-delay:.12s}
+@keyframes turnover{from{transform:perspective(400px) translateY(-15px) rotateY(-92deg);opacity:.25}}
+.thinking .livegame section{opacity:.68;pointer-events:none}
+.thinking .pot:after{content:"";position:absolute;bottom:-12px;width:40px;height:2px;background:var(--gold);animation:waiting .85s ease-in-out infinite alternate}
+@keyframes waiting{from{translate:-25px 0}to{translate:25px 0}}
+#solvernav,.detailtools,.tracehead,.breakdown{display:flex;justify-content:space-between;align-items:center;gap:12px}
+#solvernav{flex-wrap:wrap;margin:0 4px 18px}#solvernav>div{flex:1}
+#solvernav b{font:700 21px Bitter}#solvernav small{color:var(--dim);display:block}
+#solvernav .goldbtn{font-size:16px;padding:14px 23px 18px}
+.tracehead{border-bottom:1px solid var(--line);margin:1em 0 .25em;font:700 19px Bitter;color:var(--gold);padding-bottom:.55em}
+.tracehead .mini{font-size:13px}.otherline,.tracehead small{font:500 16px Barlow;color:var(--dim)}
+#handtrace .line,.otherline{padding:8px 0;border:none}
+#handtrace h2{font-size:24px}
+#handtrace .minirow,#detail .minirow{justify-content:start}
+#detail .minirow{gap:14px;flex-wrap:nowrap}
+#detail .mini{font-size:min(4vw,18px)}
+.evtable{margin:1em 0 .5em;border-block:1px solid var(--line)}
+.evtable>div{display:grid;grid-template-columns:1.8fr 1fr 1fr;text-align:right;padding:7px 0;font-variant-numeric:tabular-nums}
+.evtable>div>:first-child{text-align:left}
+.evtable>div:first-child{font:600 16px Cond;color:var(--gold)}
+#detail .muted{margin:8px 0 18px;font-size:15px}
+.detailtools .goldbtn{font-size:16px;padding:15px 25px 18px}
+.breakdown{text-align:center;padding:15px 0;border-block:1px solid var(--line);margin-bottom:16px}
+.breakdown span{flex:1;color:#ddd2c3}.breakdown b{display:block;font:600 19px Cond;color:var(--gold)}
+@media(max-width:779px) and (min-height:541px), (max-width:539px){
+ .livegame .plate{min-width:20cqw}
+ .livegame .shown .mini{font-size:4.3cqw}
+ .livegame .shown{top:4%;left:93%}.livegame .o4 .shown{left:auto;right:93%}
+ .livegame .desk:not(.street0) .put{top:28%}
+ .livegame .hud .counter{gap:10px}
+ .livegame .answer h2{font-size:20px}
+ .livegame .answer small{font-size:14px}
+ .livegame .desk:not(.street0) .p2{left:33%}
+ .livegame .desk:not(.street0) .p4{left:67%}
+}
+@media(max-width:779px){
+ #solvernav>div{flex:0 0 100%}#solvernav b{font-size:18px}#solvernav .goldbtn{padding:15px 20px 18px;font-size:15px}
+ #solvernav .link{font-size:16px}
+ .detailtools{gap:5px}
+ .detailtools .goldbtn{font-size:15px;padding-inline:19px}
+ .breakdown{gap:5px;font-size:14px}
+ .livegame .action:hover{gap:0}
+ .livegame .after .link{min-height:42px}
+ #detail .minirow{gap:9px}
+ .livegame .answer .goldbtn{font-size:16px}
+ .livegame .verdict{letter-spacing:.6px;gap:10px}
+}
+@media(max-width:375px){
+ .livegame .hud .counter{gap:1px}.handno{gap:4px}.livegame .handno svg{width:14px}
+ .livegame .answer .goldbtn{padding-inline:18px;font-size:15px}
+ .livegame .link{font-size:14px}
+ #detail .mini{font-size:3.75vw}
+ .livegame .verdict{font-size:12px;gap:6px}
+ .livegame .action span{font-size:12px}
+}
+.livegame .pot strong{white-space:nowrap}
+.examplehand{display:flex;align-items:center;gap:14px;margin-bottom:12px;font-size:16px}
+.examplehand .mini,#detail .examplehand .mini{font-size:13px}
+.examplehand>b{margin-left:auto;color:var(--gold)}
+.livegame .desk .plate{align-items:center}
+@media(max-width:779px) and (max-height:732px) and (orientation:portrait){
+ .livegame.answered .desk .pot strong{font-size:clamp(11px,6.4cqw,15px)}
+ .livegame.answered .desk .pot{gap:1cqw}
+ .livegame.answered .desk .plate{min-width:19cqw;padding-inline:.7cqw}
+ .livegame.answered .desk .plate span{font-size:clamp(9px,4.9cqw,11px)}
+ .livegame.answered .desk .shown{top:-16%}
+ .livegame.answered .desk:not(.street0) .middle{top:48%}
+}

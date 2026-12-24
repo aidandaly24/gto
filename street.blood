@@ -1,0 +1,111 @@
+namespace deadeye
+
+// A public betting tree in breadth-first order, with an information set for
+// each exact private hand at every player node. Incoming edge = child index.
+// kind: 0 BB, 1 BTN, 2 public chance, 3 fold, 4 showdown.
+// Each terminal has payoff a + b * BB_equity. The two chance matrices hold
+// legal probability and equity times probability conditional on a private pair.
+// The host builds the tree, so the same solver can handle stack-capped actions.
+@export("street_solve")
+pub fn street_solve(data: [f64], mut out: [f64]) -> u32 {
+    let n = data[0].to_u64()
+    let count = data[1].to_u64()
+    let steps = data[2].to_u64()
+    let pot = data[3]
+    let base = 4 + count*6
+    let len = n*count
+    if n==0 || n>100 || count>1600 || steps>2000 || out.len()<len*3 { return 0 }
+    let regret = blank(len)
+    let p = blank(len)
+    let avg = blank(len)
+    let reach = blank(2*len)
+    let val = blank(len)
+    for i in 0..n {
+        reach[i] = 1.0
+        reach[len+i] = 1.0
+    }
+    for step in 0..=steps {
+        let last = step==steps
+        for who in 0..2 {
+            // Propagate both players' own reach separately. Chance and card
+            // removal are applied once at the leaves, never at a decision.
+            for node in 0..count {
+                let off = 4+6*node
+                let kind = data[off].to_u64()
+                if kind>2 { continue }
+                let lo = data[off+1].to_u64()*n
+                let hi = data[off+2].to_u64()*n
+                let a = node*n
+                for i in 0..n {
+                    let sum:f64 = 0.0
+                    let j = lo+i
+                    while j<hi {
+                        sum += if last { avg[j] } else { regret[j] }
+                        j += n
+                    }
+                    j = lo+i
+                    while j<hi {
+                        let prob = if sum>0.0 { (if last { avg[j] } else { regret[j] })/sum }
+                            else { n.to_f64()/(hi-lo).to_f64() }
+                        p[j] = prob
+                        reach[j] = reach[a+i]*(if kind==0 { prob } else { 1.0 })
+                        reach[len+j] = reach[len+a+i]*(if kind==1 { prob } else { 1.0 })
+                        if kind==who && !last { avg[j] += reach[who*len+j]*(step+1).to_f64() }
+                        if last { out[j] = prob }
+                        j += n
+                    }
+                }
+            }
+            let other = (1-who)*len
+            for back in 0..count {
+                let node = count-1-back
+                let off = 4+6*node
+                let kind = data[off].to_u64()
+                let a = node*n
+                if kind>=3 {
+                    let matrix = base+(data[off+3].to_u64()*2+who)*2*n*n
+                    let fixed = if who==0 { data[off+4] } else { pot-data[off+4] }
+                    let scale = if who==0 { data[off+5] } else { -data[off+5] }
+                    for i in 0..n {
+                        let payoff:f64=0.0
+                        let row = matrix+2*i*n
+                        for j in 0..n {
+                            let ix = row+2*j
+                            payoff += reach[other+a+j]*(fixed*data[ix]+scale*data[ix+1])
+                        }
+                        val[a+i] = payoff
+                    }
+                    continue
+                }
+                let lo = data[off+1].to_u64()*n
+                let hi = data[off+2].to_u64()*n
+                for i in 0..n {
+                    let sum:f64=0.0
+                    let j=lo+i
+                    while j<hi {
+                        sum += if kind==who { p[j]*val[j] } else { val[j] }
+                        j += n
+                    }
+                    val[a+i]=sum
+                    if kind!=who { continue }
+                    j=lo+i
+                    while j<hi {
+                        if last {
+                            out[len+j] = val[j]
+                            out[2*len+j] = reach[other+j]
+                        } else {
+                            regret[j] = std.num.max(0.0,regret[j]+val[j]-sum)
+                        }
+                        j += n
+                    }
+                }
+            }
+        }
+    }
+    len.to_u32()
+}
+
+@export("button_open")
+pub fn button_open(k: u32) -> u32 {
+    if k<169 && opens(3,k.to_u64()) { 1 } else { 0 }
+}

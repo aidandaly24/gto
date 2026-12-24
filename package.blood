@@ -1,5 +1,5 @@
 Package {
     name: "deadeye"
     version: "1.0.0"
-    ffi: Ffi { symbols: ["render"] }
+    ffi: Ffi { symbols: ["render", "street_solve", "button_open"] }
 }

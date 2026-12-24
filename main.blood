@@ -56,12 +56,12 @@ pub fn start(mut r: Run, mode: u64, id: u64) {
     r.marks.clear()
 }
 pub fn next(mut r: Run) {
-    if r.marks.len() >= 10 { r.marks.clear() }
+    if r.marks.len() >= 10 { r.marks = r.marks.slice(1,r.marks.len()) }
     r.picked = 0
     r.pop = ""
     r.hint = false
     r.seq += 1
-    if r.mode == 5 && r.review.len() == 0 { r.mode = 0 }
+    if r.mode == 5 && r.review.len() == 0 { r.mode = 7; return }
     let id = choose(r,r.seq)
     r.id = if id == r.id && r.mode != 5 { r.seq += 1; choose(r,r.seq) } else { id }
 }
@@ -70,8 +70,19 @@ pub fn event(mut r: Run, cmd: str) -> str {
     let parts = cmd.split("-")
     let n = if parts.len()>1 { num(parts[1])%10000 } else { 0 }
     let sound = ""
+    if parts.len()>2 && (parts[0]=="next" || parts[0]=="mode") {
+        r.seq = num(parts[2])%4294967296
+    }
     match parts[0] {
-        "page" => { r.page = n%5; r.pop = ""; r.book = false }
+        "page" => { r.page = n%5; r.pop = ""; r.book = false; if r.page==4 && r.mode>=7 { r.filter=3 } }
+        "detail" => { r.pop="detail" }
+        "trace" => { r.pop="trace" }
+        "full" => { r.page=0; r.mode=7+n%4; r.pop=""; r.hint=false; r.picked=0 }
+        "grade" => {
+            if n==1 { r.streak+=1; r.best=std.num.max(r.best,r.streak) }
+            else { r.streak=0 }
+            r.hint=false
+        }
         "close" => { r.pop = ""; r.hint = false }
         "sound" => { r.quiet = !r.quiet; sound = "chips" }
         "motion" => { r.reduced = !r.reduced }
@@ -85,7 +96,8 @@ pub fn event(mut r: Run, cmd: str) -> str {
             else { r.saved.push(r.id) }
         }
         "mode" => {
-            if n == 6 || n < 5 || (n == 5 && r.review.len()>0) {
+            if n>=7 && n<=10 { start(mut r,n,0); sound="deal" }
+            else if n == 6 || n < 5 || (n == 5 && r.review.len()>0) {
                 r.seq += 1
                 r.mode = n
                 let id = choose(r,r.seq)
@@ -95,7 +107,7 @@ pub fn event(mut r: Run, cmd: str) -> str {
         }
         "pick" => {
             let h = spot(r.id)
-            if r.page == 0 && r.picked == 0 && n>0 && n<=h.choices.len() && r.pop == "" {
+            if r.page == 0 && r.mode<7 && r.picked == 0 && n>0 && n<=h.choices.len() && r.pop == "" {
                 r.picked = n
                 r.hint = false
                 r.done += 1
@@ -117,12 +129,11 @@ pub fn event(mut r: Run, cmd: str) -> str {
             }
         }
         "next" => {
-            if r.page == 0 && r.pop == "" {
-                if r.picked>0 && r.marks.len()>=10 { r.pop = "recap" }
-                else { next(mut r); sound = "deal" }
+            if r.page == 0 && r.pop == "" && r.mode<7 {
+                next(mut r)
+                sound = "deal"
             }
         }
-        "again" => { next(mut r); sound = "deal" }
         "seat" => { r.seat = n%4 }
         "hand" => { r.hand = n%169 }
         "try" => { let id = 100+r.seat*169+r.hand; start(mut r,1,id); sound = "deal" }
@@ -142,7 +153,7 @@ pub fn event(mut r: Run, cmd: str) -> str {
         "practice" => {
             if valid(n) { start(mut r,0,n); sound = "deal" }
         }
-        "filter" => { r.filter = n%3 }
+        "filter" => { r.filter = n%4 }
         "inspect" => {
             if n<r.log.len() { r.pop = "record-$n" }
         }
@@ -156,7 +167,8 @@ pub fn valid(id: u64) -> bool {
 }
 pub fn restore(s: str) -> Run {
     let a: Run = std.json.decode(s) ?? Run {}
-    if !valid(a.id) || a.page>4 || a.hand>168 || a.seat>3 || a.study>9 || a.mode>6 || a.size>5 || a.board>2 || a.picked>3 || a.marks.len()>10 { return Run {} }
+    if !valid(a.id) || a.page>4 || a.hand>168 || a.seat>3 || a.study>9 || a.mode>10 || a.filter>3 || a.size>5 || a.board>2 || a.picked>3 || a.marks.len()>10 { return Run {} }
+    if a.pop=="recap" { a.pop = "" }
     a
 }
 
